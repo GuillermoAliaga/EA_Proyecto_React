@@ -57,15 +57,24 @@ export function Login() {
   };
 
   return (
-    <section>
-      <h1>Iniciar sesión</h1>
+    <section className="kp-auth-shell">
+      <div className="kp-auth-header">
+        <span className="kp-badge kp-badge--sport">Deporte &amp; Ocio Presencial</span>
+        <h1>Iniciar sesión</h1>
+        <p>Accede a tus quedadas, mapa interactivo y chat de la comunidad.</p>
+      </div>
 
-      {justRegistered && <p role="status">Cuenta creada. Ya puedes iniciar sesión.</p>}
+      {justRegistered && (
+        <p role="status" className="kp-status-banner">
+          Cuenta creada. Ya puedes iniciar sesión.
+        </p>
+      )}
 
       <form onSubmit={onSubmit} noValidate>
         <Field label="Email" name="email" error={error('email')}>
           <input
             id="email" name="email" type="email" autoComplete="email"
+            placeholder="tu@email.com"
             value={values.email} onChange={handleChange} onBlur={handleBlur}
           />
         </Field>
@@ -73,18 +82,21 @@ export function Login() {
         <Field label="Contraseña" name="password" error={error('password')}>
           <input
             id="password" name="password" type="password" autoComplete="current-password"
+            placeholder="••••••••"
             value={values.password} onChange={handleChange} onBlur={handleBlur}
           />
         </Field>
 
         {submitError && <p role="alert">{submitError}</p>}
 
-        <button type="submit" disabled={saving}>
+        <button type="submit" disabled={saving} style={{ width: '100%' }}>
           {saving ? 'Entrando…' : 'Entrar'}
         </button>
       </form>
 
-      <p>¿No tienes cuenta? <Link to="/register">Regístrate</Link></p>
+      <p className="kp-auth-footer">
+        ¿No tienes cuenta? <Link to="/register">Regístrate</Link>
+      </p>
     </section>
   );
 }

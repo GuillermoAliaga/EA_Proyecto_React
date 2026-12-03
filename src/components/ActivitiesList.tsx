@@ -6,49 +6,24 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { useListControls } from '../hooks/useListControls';
-import { useSelection } from '../hooks/useSelection';
 import { Pagination } from './Pagination';
-import { ConfirmModal } from './ConfirmModal';
 import { ACTIVITY_STATUSES, CATEGORIES, type Activity } from '../models';
 import { errorMessage, isAbort } from '../utils/api-error';
 
 const PAGE_SIZE = 10;
 
-const archiveButtonStyle = {
-  backgroundColor: '#6e7bef',
-  borderColor: '#6e7bef',
-  color: '#ffffff',
-};
-
-const deleteButtonStyle = {
-  backgroundColor: '#9c0707',
-  borderColor: '#9c0707',
-  color: '#ffffff',
-};
-
-type ConfirmAction =
-  | { type: 'archive'; id: string; title: string }
-  | { type: 'restore'; id: string; title: string }
-  | { type: 'delete'; id: string; title: string }
-  | { type: 'bulk-archive'; ids: string[] }
-  | { type: 'bulk-delete'; ids: string[] };
-
 export function ActivitiesList() {
-  const { user, isAdmin, canPublishActivities } = useAuth();
+  const { user, canPublishActivities } = useAuth();
   const { showToast } = useToast();
   const { search, page, setSearch, setPage } = useListControls();
-  const { selected, toggle, toggleAll, clear } = useSelection();
 
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
-  const [showArchived, setShowArchived] = useState(false);
 
   const [categoriesList, setCategoriesList] = useState<CategoryItem[]>(() =>
     CATEGORIES.map((slug) => ({ name: slug, slug, subcategories: [] })),
   );
   const [enrollingId, setEnrollingId] = useState<string | null>(null);
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
-  const [busyModal, setBusyModal] = useState(false);
 
   // Cargar catálogo dinámico de categorías normalizado en mayúsculas
   useEffect(() => {
@@ -81,14 +56,8 @@ export function ActivitiesList() {
     search,
     category: category ? category.toUpperCase() : '',
     status,
-    showDeleted: isAdmin ? showArchived : false,
+    showDeleted: false,
   });
-
-  // Limpiar selección al cambiar de página, filtro o vista de archivados
-  useEffect(() => {
-    clear();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, search, category, status, showArchived]);
 
   const handleEnroll = async (id: string) => {
     setEnrollingId(id);
@@ -115,85 +84,6 @@ export function ActivitiesList() {
       setEnrollingId(null);
     }
   };
-
-  const handleConfirmAction = async () => {
-    if (!confirmAction) return;
-    setBusyModal(true);
-    try {
-      switch (confirmAction.type) {
-        case 'archive':
-          await activityService.softDelete(confirmAction.id);
-          showToast('Actividad archivada');
-          break;
-        case 'restore':
-          await activityService.restore(confirmAction.id);
-          showToast('Actividad restaurada');
-          break;
-        case 'delete':
-          await activityService.remove(confirmAction.id);
-          showToast('Actividad eliminada definitivamente');
-          break;
-        case 'bulk-archive':
-          await activityService.bulkSoftDelete(confirmAction.ids);
-          showToast(`${confirmAction.ids.length} actividades archivadas`);
-          clear();
-          break;
-        case 'bulk-delete':
-          await activityService.bulkRemove(confirmAction.ids);
-          showToast(`${confirmAction.ids.length} actividades eliminadas`);
-          clear();
-          break;
-      }
-      setConfirmAction(null);
-      reload();
-    } catch (err) {
-      showToast(errorMessage(err));
-    } finally {
-      setBusyModal(false);
-    }
-  };
-
-  const getModalConfig = (action: ConfirmAction | null) => {
-    if (!action) return { title: '', message: '', confirmText: 'Confirmar' };
-    switch (action.type) {
-      case 'archive':
-        return {
-          title: 'Archivar actividad',
-          message: `¿Seguro que quieres archivar "${action.title}"?`,
-          confirmText: 'Archivar',
-        };
-      case 'restore':
-        return {
-          title: 'Restaurar actividad',
-          message: `¿Quieres volver a activar "${action.title}"?`,
-          confirmText: 'Restaurar',
-        };
-      case 'delete':
-        return {
-          title: 'Eliminar actividad',
-          message: `¿Eliminar definitivamente "${action.title}"? Esta acción no se puede deshacer.`,
-          confirmText: 'Eliminar',
-        };
-      case 'bulk-archive':
-        return {
-          title: 'Archivar seleccionadas',
-          message: `¿Seguro que quieres archivar ${action.ids.length} actividades?`,
-          confirmText: 'Archivar lote',
-        };
-      case 'bulk-delete':
-        return {
-          title: 'Eliminar seleccionadas',
-          message: `¿Eliminar definitivamente ${action.ids.length} actividades? Esta acción no se puede deshacer.`,
-          confirmText: 'Eliminar lote',
-        };
-    }
-  };
-
-  const allCurrentIds = activities.map((a) => a._id);
-  const allSelected =
-    allCurrentIds.length > 0 && allCurrentIds.every((id) => selected.has(id));
-  const selectedIds = Array.from(selected);
-  const modalConfig = getModalConfig(confirmAction);
 
   return (
     <section>
@@ -245,69 +135,7 @@ export function ActivitiesList() {
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
-
-        {isAdmin && (
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(e) => {
-                setShowArchived(e.target.checked);
-                setPage(1);
-              }}
-            />
-            Ver archivadas
-          </label>
-        )}
       </div>
-
-      {/* Barra de acciones en lote (solo ADMIN) */}
-      {isAdmin && !loading && !error && activities.length > 0 && (
-        <div
-          style={{
-            display: 'flex',
-            gap: '0.75rem',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            padding: '0.5rem 0.75rem',
-            marginBottom: '1rem',
-            border: '1px solid var(--border)',
-            borderRadius: '6px',
-            backgroundColor: 'var(--surface-alt)',
-            color: 'var(--text)',
-          }}
-        >
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={allSelected}
-              onChange={(e) => toggleAll(allCurrentIds, e.target.checked)}
-            />
-            Seleccionar todas ({selectedIds.length} seleccionadas)
-          </label>
-
-          {selectedIds.length > 0 && (
-            <>
-              {!showArchived && (
-                <button
-                  type="button"
-                  style={archiveButtonStyle}
-                  onClick={() => setConfirmAction({ type: 'bulk-archive', ids: selectedIds })}
-                >
-                  Archivar seleccionadas ({selectedIds.length})
-                </button>
-              )}
-              <button
-                type="button"
-                style={deleteButtonStyle}
-                onClick={() => setConfirmAction({ type: 'bulk-delete', ids: selectedIds })}
-              >
-                Eliminar seleccionadas ({selectedIds.length})
-              </button>
-            </>
-          )}
-        </div>
-      )}
 
       {loading && <p>Cargando…</p>}
       {error && <p role="alert">{error}</p>}
@@ -345,23 +173,11 @@ export function ActivitiesList() {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
-                      {isAdmin && (
-                        <input
-                          type="checkbox"
-                          aria-label={`Seleccionar ${a.title}`}
-                          checked={selected.has(a._id)}
-                          onChange={() => toggle(a._id)}
-                          style={{ marginTop: '0.35rem' }}
-                        />
-                      )}
-                      <div>
-                        <h2 style={{ margin: '0 0 0.25rem 0' }}>{a.title}</h2>
-                        <small style={{ color: 'var(--muted)' }}>
-                          {a.category} · {a.subcategory} · {a.modality} · Estado: <strong>{a.status}</strong>
-                          {a.deleted ? ' · (ARCHIVADA)' : ''}
-                        </small>
-                      </div>
+                    <div>
+                      <h2 style={{ margin: '0 0 0.25rem 0' }}>{a.title}</h2>
+                      <small style={{ color: 'var(--muted)' }}>
+                        {a.category} · {a.subcategory} · {a.modality} · Estado: <strong>{a.status}</strong>
+                      </small>
                     </div>
                     <span style={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                       {a.pricing?.price > 0 ? `${a.pricing.price} €` : 'Gratis'}
@@ -385,8 +201,8 @@ export function ActivitiesList() {
                   </div>
 
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '1rem' }}>
-                    {/* Acción de inscripción (solo rol USER, el backend rechaza ADMIN con 403) */}
-                    {user && !isAdmin && !showArchived && (
+                    {/* Acción de inscripción (USER y ADMIN) */}
+                    {user && (
                       <>
                         {isJoined ? (
                           <>
@@ -429,43 +245,8 @@ export function ActivitiesList() {
                       </>
                     )}
 
-                    {/* Acciones exclusivas de ADMIN */}
-                    {isAdmin && (
-                      <>
-                        {!a.deleted && (
-                          <Link to={`/activities/${a._id}/edit`}>
-                            <button type="button">Editar</button>
-                          </Link>
-                        )}
-
-                        {!a.deleted ? (
-                          <button
-                            type="button"
-                            style={archiveButtonStyle}
-                            onClick={() => setConfirmAction({ type: 'archive', id: a._id, title: a.title })}
-                          >
-                            Archivar
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmAction({ type: 'restore', id: a._id, title: a.title })}
-                          >
-                            Restaurar
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          style={deleteButtonStyle}
-                          onClick={() => setConfirmAction({ type: 'delete', id: a._id, title: a.title })}
-                        >
-                          Eliminar
-                        </button>
-                      </>
-                    )}
-                    {/* Denunciar: no en archivadas ni en mis propias actividades */}
-                    {user && !a.deleted && !isMine && (
+                    {/* Denunciar: no en mis propias actividades */}
+                    {user && !isMine && (
                       <Link
                         to={`/reports/new?targetType=ACTIVITY&targetId=${a._id}&title=${encodeURIComponent(a.title)}`}
                       >
@@ -481,16 +262,6 @@ export function ActivitiesList() {
           <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </>
       )}
-
-      <ConfirmModal
-        open={Boolean(confirmAction)}
-        title={modalConfig.title}
-        message={modalConfig.message}
-        confirmText={modalConfig.confirmText}
-        busy={busyModal}
-        onConfirm={handleConfirmAction}
-        onCancel={() => !busyModal && setConfirmAction(null)}
-      />
     </section>
   );
 }

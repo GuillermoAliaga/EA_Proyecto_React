@@ -29,7 +29,6 @@ export function Navbar() {
             <NavLink to="/" end className="nav-link">Inicio</NavLink>
             <NavLink to="/activities" end className="nav-link">Actividades</NavLink>
             <NavLink to="/chat" className="nav-link">Chat</NavLink>
-            <NavLink to="/reports/new" className="nav-link">Denunciar</NavLink>
           </>
         )}
 

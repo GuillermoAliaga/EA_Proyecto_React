@@ -10,6 +10,8 @@ import { Home } from './components/Home';
 import { Chat } from './components/Chat';
 import { ActivityForm } from './components/ActivityForm';
 import { ReportForm } from './components/ReportForm';
+import { MyActivities } from './components/MyActivities';
+import { MyActivitiesCalendar } from './components/MyActivitiescalendar';
 
 export function App() {
   return (
@@ -25,6 +27,8 @@ export function App() {
             <Route path="/" element={<Home />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/activities" element={<ActivitiesList />} />
+            <Route path="/my-activities" element={<MyActivities />} />
+            <Route path="/my-activities/calendar" element={<MyActivitiesCalendar />} />
             <Route path="/reports/new" element={<ReportForm />} />
           </Route>
 

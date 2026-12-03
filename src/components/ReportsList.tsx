@@ -86,103 +86,147 @@ export function ReportsList() {
     : { title: '', message: '', confirm: '' };
 
   return (
-    <section>
-      <h1>Reportes</h1>
+    <section className="kp-page">
+      <div className="kp-page-header">
+        <div>
+          <span className="kp-badge kp-badge--danger">Moderación</span>
+          <h1 style={{ marginTop: '0.45rem' }}>Reportes</h1>
+        </div>
+        <Link to="/reports/new" className="button">
+          + Nuevo reporte
+        </Link>
+      </div>
 
-      <input
-        type="search"
-        placeholder="Buscar reportes"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
-
-      <select
-        value={status}
-        onChange={(e) => { setStatus(e.target.value); setPage(1); clear(); }}
-        aria-label="Filtrar por estado"
-      >
-        <option value="">Todos los estados</option>
-        {REPORT_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-      </select>
-
-      <label>
+      <div className="kp-toolbar">
         <input
-          type="checkbox"
-          checked={showArchived}
-          onChange={(e) => { setShowArchived(e.target.checked); setPage(1); clear(); }}
+          type="search"
+          placeholder="Buscar reportes"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
         />
-        Ver archivados
-      </label>
+
+        <select
+          value={status}
+          onChange={(e) => { setStatus(e.target.value); setPage(1); clear(); }}
+          aria-label="Filtrar por estado"
+        >
+          <option value="">Todos los estados</option>
+          {REPORT_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+
+        <label className="kp-check-label">
+          <input
+            type="checkbox"
+            checked={showArchived}
+            onChange={(e) => { setShowArchived(e.target.checked); setPage(1); clear(); }}
+          />
+          Ver archivados
+        </label>
+      </div>
 
       {selectedIds.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setPending({ action: showArchived ? 'remove' : 'archive', ids: selectedIds })}
-        >
-          {showArchived ? 'Eliminar' : 'Archivar'} seleccionados ({selectedIds.length})
-        </button>
+        <div className="kp-bulk-bar">
+          <strong>{selectedIds.length} seleccionados</strong>
+          <button
+            type="button"
+            className={showArchived ? 'danger-solid kp-btn-sm' : 'leisure kp-btn-sm'}
+            onClick={() => setPending({ action: showArchived ? 'remove' : 'archive', ids: selectedIds })}
+          >
+            {showArchived ? 'Eliminar' : 'Archivar'} seleccionados ({selectedIds.length})
+          </button>
+        </div>
       )}
 
-      <Link to="/reports/new">Nuevo reporte</Link>
-
-      {loading && <p>Cargando…</p>}
+      {loading && <p className="muted">Cargando…</p>}
       {error && <p role="alert">{error}</p>}
       {actionError && <p role="alert">{actionError}</p>}
 
       {!loading && !error && (
-        <table>
-          <thead>
-            <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Seleccionar todos"
-                  checked={allSelected}
-                  onChange={(e) => toggleAll(items.map((r) => r._id), e.target.checked)}
-                />
-              </th>
-              <th>Objetivo</th><th>Motivo</th><th>Estado</th><th>Fecha</th><th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.length === 0 ? (
-              <tr><td colSpan={6}>No hay reportes</td></tr>
-            ) : items.map((r) => (
-              <tr key={r._id}>
-                <td>
+        <div className="kp-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>
                   <input
                     type="checkbox"
-                    aria-label={`Seleccionar reporte ${r._id}`}
-                    checked={selected.has(r._id)}
-                    onChange={() => toggle(r._id)}
+                    aria-label="Seleccionar todos"
+                    checked={allSelected}
+                    onChange={(e) => toggleAll(items.map((r) => r._id), e.target.checked)}
                   />
-                </td>
-                <td>{r.targetType}</td>
-                <td>{r.reason}</td>
-                <td>{r.status}</td>
-                <td>{formatDate(r.createdAt)}</td>
-                <td>
-                  {!r.deleted && (
-                    <>
-                      <Link to={`/reports/${r._id}/edit`}>Revisar</Link>
-                      <button type="button" onClick={() => setPending({ action: 'archive', ids: [r._id] })}>
-                        Archivar
-                      </button>
-                    </>
-                  )}
-                  {r.deleted && (
-                    <>
-                      <button type="button" onClick={() => onRestore(r._id)}>Restaurar</button>
-                      <button type="button" onClick={() => setPending({ action: 'remove', ids: [r._id] })}>
-                        Eliminar
-                      </button>
-                    </>
-                  )}
-                </td>
+                </th>
+                <th>Objetivo</th>
+                <th>Motivo</th>
+                <th>Estado</th>
+                <th>Fecha</th>
+                <th>Acciones</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.length === 0 ? (
+                <tr><td colSpan={6} className="empty">No hay reportes</td></tr>
+              ) : items.map((r) => (
+                <tr key={r._id}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`Seleccionar reporte ${r._id}`}
+                      checked={selected.has(r._id)}
+                      onChange={() => toggle(r._id)}
+                    />
+                  </td>
+                  <td><span className="kp-badge">{r.targetType}</span></td>
+                  <td>{r.reason}</td>
+                  <td>
+                    <span
+                      className={`kp-badge ${
+                        r.status === 'RESOLVED'
+                          ? 'kp-badge--mint'
+                          : r.status === 'PENDING'
+                            ? 'kp-badge--warning'
+                            : ''
+                      }`}
+                    >
+                      {r.status}
+                    </span>
+                  </td>
+                  <td className="muted">{formatDate(r.createdAt)}</td>
+                  <td>
+                    <div className="kp-table-actions">
+                      {!r.deleted && (
+                        <>
+                          <Link to={`/reports/${r._id}/edit`} className="button secondary kp-btn-sm">
+                            Revisar
+                          </Link>
+                          <button
+                            type="button"
+                            className="leisure kp-btn-sm"
+                            onClick={() => setPending({ action: 'archive', ids: [r._id] })}
+                          >
+                            Archivar
+                          </button>
+                        </>
+                      )}
+                      {r.deleted && (
+                        <>
+                          <button type="button" className="mint kp-btn-sm" onClick={() => onRestore(r._id)}>
+                            Restaurar
+                          </button>
+                          <button
+                            type="button"
+                            className="danger-solid kp-btn-sm"
+                            onClick={() => setPending({ action: 'remove', ids: [r._id] })}
+                          >
+                            Eliminar
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <Pagination page={page} totalPages={totalPages} onPageChange={(p) => { setPage(p); clear(); }} />

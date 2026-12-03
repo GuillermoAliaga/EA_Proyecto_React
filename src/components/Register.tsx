@@ -66,46 +66,52 @@ export function Register() {
   };
 
   return (
-    <section>
-      <h1>Crear cuenta</h1>
+    <section className="kp-auth-shell">
+      <div className="kp-auth-header">
+        <span className="kp-badge kp-badge--leisure">Únete a Huddle</span>
+        <h1>Crear cuenta</h1>
+        <p>Descubre quedadas deportivas y eventos de ocio en tu ciudad.</p>
+      </div>
 
       <form onSubmit={onSubmit} noValidate>
         <Field label="Nombre" name="name" error={error('name')}>
-          <input id="name" name="name" autoComplete="name"
+          <input id="name" name="name" autoComplete="name" placeholder="Tu nombre"
             value={values.name} onChange={handleChange} onBlur={handleBlur} />
         </Field>
 
         <Field label="Email" name="email" error={error('email')}>
-          <input id="email" name="email" type="email" autoComplete="email"
+          <input id="email" name="email" type="email" autoComplete="email" placeholder="tu@email.com"
             value={values.email} onChange={handleChange} onBlur={handleBlur} />
         </Field>
 
         <Field label="Contraseña" name="password" error={error('password')}>
-          <input id="password" name="password" type="password" autoComplete="new-password"
+          <input id="password" name="password" type="password" autoComplete="new-password" placeholder="Mínimo 6 caracteres"
             value={values.password} onChange={handleChange} onBlur={handleBlur} />
         </Field>
 
         <Field label="Repite la contraseña" name="confirmPassword" error={error('confirmPassword')}>
-          <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password"
+          <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" placeholder="Repite tu contraseña"
             value={values.confirmPassword} onChange={handleChange} onBlur={handleBlur} />
         </Field>
 
         <div className="field">
-          <label htmlFor="terms">
+          <label htmlFor="terms" className="kp-check-label">
             <input id="terms" type="checkbox" checked={accepted} onChange={onTermsChange} />
-            {' '}Acepto los términos de servicio
+            Acepto los términos de servicio
           </label>
           {termsError && <small role="alert">{termsError}</small>}
         </div>
 
         {submitError && <p role="alert">{submitError}</p>}
 
-        <button type="submit" disabled={saving}>
+        <button type="submit" disabled={saving} style={{ width: '100%' }}>
           {saving ? 'Creando cuenta…' : 'Registrarme'}
         </button>
       </form>
 
-      <p>¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></p>
+      <p className="kp-auth-footer">
+        ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
+      </p>
     </section>
   );
 }

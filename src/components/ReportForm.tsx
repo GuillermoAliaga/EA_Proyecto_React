@@ -116,31 +116,44 @@ export function ReportForm() {
     }
   };
 
-  if (loading) return <p>Cargando…</p>;
+  if (loading) return <p className="muted">Cargando…</p>;
 
   // Sin actividad elegida no hay nada que denunciar
   if (!isReview && !hasPreset) {
     return (
-      <section>
-        <h1>Nueva denuncia</h1>
-        <p>Para denunciar, pulsa «Denunciar» en la actividad que quieras reportar.</p>
-        <Link to="/activities">Ir a actividades</Link>
+      <section className="kp-form-shell">
+        <div className="kp-panel" style={{ display: 'grid', gap: '0.85rem' }}>
+          <h1 style={{ margin: 0 }}>Nueva denuncia</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Para denunciar, pulsa «Denunciar» en la actividad que quieras reportar.
+          </p>
+          <div>
+            <Link to="/activities" className="button">Ir a actividades</Link>
+          </div>
+        </div>
       </section>
     );
   }
 
   return (
-    <section>
-      <h1>{isReview ? 'Revisar reporte' : 'Nueva denuncia'}</h1>
+    <section className="kp-form-shell">
+      <div className="kp-page-header">
+        <div>
+          <span className="kp-badge kp-badge--danger">Moderación</span>
+          <h1 style={{ marginTop: '0.45rem' }}>{isReview ? 'Revisar reporte' : 'Nueva denuncia'}</h1>
+        </div>
+      </div>
 
       {hasPreset && presetTitle && (
-        <p>Vas a denunciar: <strong>{presetTitle}</strong></p>
+        <div className="kp-panel" style={{ padding: '0.9rem 1.15rem' }}>
+          Vas a denunciar: <strong>{presetTitle}</strong>
+        </div>
       )}
 
       <form onSubmit={onSubmit} noValidate>
         {/* Solo en revisión: el administrador ve el objetivo, bloqueado */}
         {isReview && (
-          <>
+          <div className="kp-form-grid-2">
             <Field label="Tipo de objetivo" name="targetType">
               <select id="targetType" name="targetType" value={values.targetType} disabled>
                 {TARGET_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -150,7 +163,7 @@ export function ReportForm() {
             <Field label="Identificador del objetivo" name="targetId">
               <input id="targetId" name="targetId" value={values.targetId} disabled />
             </Field>
-          </>
+          </div>
         )}
 
         <Field label="Motivo" name="reason">
@@ -183,8 +196,10 @@ export function ReportForm() {
 
         {submitError && <p role="alert">{submitError}</p>}
 
-        <button type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
-        <Link to={isReview ? '/reports' : '/activities'}>Cancelar</Link>
+        <div className="form-actions">
+          <button type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
+          <Link to={isReview ? '/reports' : '/activities'} className="button secondary">Cancelar</Link>
+        </div>
       </form>
     </section>
   );

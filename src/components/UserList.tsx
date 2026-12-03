@@ -13,18 +13,6 @@ import { useAuth } from '../context/AuthContext';
 
 const PAGE_SIZE = 10;
 
-const archiveButtonStyle = {
-  backgroundColor: '#6e7bef',
-  borderColor: '#6e7bef',
-  color: '#ffffff',
-};
-
-const deleteButtonStyle = {
-  backgroundColor: '#9c0707',
-  borderColor: '#9c0707',
-  color: '#ffffff',
-};
-
 type ConfirmAction =
   | { type: 'archive'; id: string; name: string }
   | { type: 'delete'; id: string; name: string }
@@ -137,7 +125,7 @@ export function UsersList() {
     }
   };
 
-  //Excluímos ID del admin que está logueado para que no pueda eliminarse a sí mismo
+  // Excluimos ID del admin que está logueado para que no pueda eliminarse a sí mismo
   const selectableIds = items.filter((u) => u._id !== currentUser?._id).map((u) => u._id);
   const visibleItems = showArchived
     ? items.filter((u) => Boolean(u.deleted || u.deletedAt))
@@ -148,17 +136,25 @@ export function UsersList() {
   const modalConfig = getModalConfig(confirmAction);
 
   return (
-    <section>
-      <h1>Usuarios</h1>
+    <section className="kp-page">
+      <div className="kp-page-header">
+        <div>
+          <span className="kp-badge kp-badge--leisure">Administración</span>
+          <h1 style={{ marginTop: '0.45rem' }}>Usuarios</h1>
+        </div>
+        <Link to="/users/new" className="button">
+          + Nuevo usuario
+        </Link>
+      </div>
 
-      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1rem' }}>
+      <div className="kp-toolbar">
         <input
           type="search"
           placeholder="Buscar por nombre o email"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer' }}>
+        <label className="kp-check-label">
           <input
             type="checkbox"
             checked={showArchived}
@@ -169,31 +165,16 @@ export function UsersList() {
           />
           Ver archivados
         </label>
-          <Link to="/users/new" style={{ marginLeft: 'auto', textDecoration: 'none' }}>
-            <button type="button">Nuevo usuario</button>
-          </Link>
       </div>
 
       {/* Barra de acciones en lote */}
       {!loading && !error && selectedIds.length > 0 && (
-        <div
-          style={{
-            display: 'flex',
-            gap: '0.75rem',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            padding: '0.5rem 0.75rem',
-            marginBottom: '1rem',
-            border: '1px solid #e5e7eb',
-            borderRadius: '6px',
-            backgroundColor: '#f9fafb',
-            color: '#111827',
-          }}
-        >
-          <span>{selectedIds.length} seleccionados</span>
+        <div className="kp-bulk-bar">
+          <strong>{selectedIds.length} seleccionados</strong>
           {!showArchived ? (
             <button
               type="button"
+              className="leisure kp-btn-sm"
               onClick={() => setConfirmAction({ type: 'bulk-archive', ids: selectedIds })}
             >
               Archivar seleccionados
@@ -201,6 +182,7 @@ export function UsersList() {
           ) : (
             <button
               type="button"
+              className="danger-solid kp-btn-sm"
               onClick={() => setConfirmAction({ type: 'bulk-delete', ids: selectedIds })}
             >
               Eliminar seleccionados
@@ -209,89 +191,106 @@ export function UsersList() {
         </div>
       )}
 
-      {loading && <p>Cargando…</p>}
+      {loading && <p className="muted">Cargando…</p>}
       {error && <p role="alert">{error}</p>}
 
       {!loading && !error && (
-        <table>
-          <thead>
-            <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="Seleccionar todos"
-                  checked={allSelected}
-                  disabled={selectableIds.length === 0}
-                  onChange={(e) => toggleAll(selectableIds, e.target.checked)}
-                />
-              </th>
-              <th>Nombre</th>
-              <th>Email</th>
-              <th>Rol</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleItems.length === 0 ? (
+        <div className="kp-table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={5}>No hay usuarios</td>
+                <th>
+                  <input
+                    type="checkbox"
+                    aria-label="Seleccionar todos"
+                    checked={allSelected}
+                    disabled={selectableIds.length === 0}
+                    onChange={(e) => toggleAll(selectableIds, e.target.checked)}
+                  />
+                </th>
+                <th>Nombre</th>
+                <th>Email</th>
+                <th>Rol</th>
+                <th>Acciones</th>
               </tr>
-            ) : (
-              visibleItems.map((user) => (
-                <tr key={user._id}>
-                  <td>
-                    {user._id !== currentUser?._id && (
-                      <input
-                        type="checkbox"
-                        aria-label={`Seleccionar ${user.name}`}
-                        checked={selected.has(user._id)}
-                        onChange={() => toggle(user._id)}
-                      />
-                    )}
-                  </td>
-                  <td>{user.name}</td>
-                  <td>{user.email}</td>
-                  <td>{user.role}</td>
-                  <td style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                    {!showArchived ? (
-                      <>
-                        <Link to={`/users/${user._id}/edit`} style={{ textDecoration: 'none' }}>
-                          <button type="button">Editar</button>
-                        </Link>
-                        {user._id !== currentUser?._id && (
-                          <button
-                            type="button"
-                            style={archiveButtonStyle}
-                            onClick={() => setConfirmAction({ type: 'archive', id: user._id, name: user.name })}
-                          >
-                            Archivar
-                          </button>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => handleRestore(user)}
-                          disabled={restoringId === user._id}
-                        >
-                          {restoringId === user._id ? 'Restaurando…' : 'Restaurar'}
-                        </button>
-                        <button
-                          type="button"
-                          style={deleteButtonStyle}
-                          onClick={() => setConfirmAction({ type: 'delete', id: user._id, name: user.name })}
-                        >
-                          Eliminar definitivamente
-                        </button>
-                      </>
-                    )}
-                  </td>
+            </thead>
+            <tbody>
+              {visibleItems.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="empty">No hay usuarios</td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                visibleItems.map((user) => (
+                  <tr key={user._id}>
+                    <td>
+                      {user._id !== currentUser?._id && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Seleccionar ${user.name}`}
+                          checked={selected.has(user._id)}
+                          onChange={() => toggle(user._id)}
+                        />
+                      )}
+                    </td>
+                    <td><strong>{user.name}</strong></td>
+                    <td className="muted">{user.email}</td>
+                    <td>
+                      <span
+                        className={`kp-badge ${
+                          user.role === 'ADMIN'
+                            ? 'kp-badge--sport'
+                            : user.role === 'STORE_HOST'
+                              ? 'kp-badge--leisure'
+                              : 'kp-badge--mint'
+                        }`}
+                      >
+                        {user.role}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="kp-table-actions">
+                        {!showArchived ? (
+                          <>
+                            <Link to={`/users/${user._id}/edit`} className="button secondary kp-btn-sm">
+                              Editar
+                            </Link>
+                            {user._id !== currentUser?._id && (
+                              <button
+                                type="button"
+                                className="leisure kp-btn-sm"
+                                onClick={() => setConfirmAction({ type: 'archive', id: user._id, name: user.name })}
+                              >
+                                Archivar
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="mint kp-btn-sm"
+                              onClick={() => handleRestore(user)}
+                              disabled={restoringId === user._id}
+                            >
+                              {restoringId === user._id ? 'Restaurando…' : 'Restaurar'}
+                            </button>
+                            <button
+                              type="button"
+                              className="danger-solid kp-btn-sm"
+                              onClick={() => setConfirmAction({ type: 'delete', id: user._id, name: user.name })}
+                            >
+                              Eliminar definitivamente
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />

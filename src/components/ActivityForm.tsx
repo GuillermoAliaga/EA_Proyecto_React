@@ -308,7 +308,7 @@ export function ActivityForm() {
     }
   };
 
-  if (loading) return <p>Cargando…</p>;
+  if (loading) return <p className="muted">Cargando…</p>;
 
   const hasValidCoords = isNum(values.latitude) && isNum(values.longitude);
 
@@ -322,8 +322,16 @@ export function ActivityForm() {
   );
 
   return (
-    <section>
-      <h1>{isEdit ? 'Editar actividad' : 'Nueva actividad'}</h1>
+    <section className="kp-form-shell">
+      <div className="kp-page-header">
+        <div>
+          <span className={`kp-badge ${values.category.toUpperCase() === 'LEISURE' ? 'kp-badge--leisure' : 'kp-badge--sport'}`}>
+            {values.category || 'Actividad'}
+          </span>
+          <h1 style={{ marginTop: '0.45rem' }}>{isEdit ? 'Editar actividad' : 'Nueva actividad'}</h1>
+        </div>
+      </div>
+
       <form onSubmit={onSubmit} noValidate>
         <Field label="Título" name="title" error={error('title')}>{input('title')}</Field>
 
@@ -337,39 +345,43 @@ export function ActivityForm() {
           />
         </Field>
 
-        <Field label="Categoría" name="category" error={error('category')}>
-          <select
-            id="category"
-            name="category"
-            value={values.category}
-            onChange={(e) => handleCategoryChange(e.target.value)}
+        <div className="kp-form-grid-2">
+          <Field label="Categoría" name="category" error={error('category')}>
+            <select
+              id="category"
+              name="category"
+              value={values.category}
+              onChange={(e) => handleCategoryChange(e.target.value)}
+            >
+              {categoriesList.map((c) => (
+                <option key={c.slug} value={c.slug}>{c.name}</option>
+              ))}
+            </select>
+          </Field>
+
+          <Field
+            label="Subcategoría"
+            name="subcategory"
+            error={
+              error('subcategory') ??
+              (subcategoryMismatch ? 'Subcategoría no válida para esta categoría. Revísala.' : undefined)
+            }
           >
-            {categoriesList.map((c) => (
-              <option key={c.slug} value={c.slug}>{c.name}</option>
-            ))}
-          </select>
-        </Field>
+            <select id="subcategory" name="subcategory" value={values.subcategory} onChange={handleChange}>
+              {availableSubcategories.length === 0 && (
+                <option value="">Sin subcategorías disponibles</option>
+              )}
+              {availableSubcategories.map((sub) => (
+                <option key={sub.slug} value={sub.slug}>{sub.name}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
 
-        <Field
-          label="Subcategoría"
-          name="subcategory"
-          error={
-            error('subcategory') ??
-            (subcategoryMismatch ? 'Subcategoría no válida para esta categoría. Revísala.' : undefined)
-          }
-        >
-          <select id="subcategory" name="subcategory" value={values.subcategory} onChange={handleChange}>
-            {availableSubcategories.length === 0 && (
-              <option value="">Sin subcategorías disponibles</option>
-            )}
-            {availableSubcategories.map((sub) => (
-              <option key={sub.slug} value={sub.slug}>{sub.name}</option>
-            ))}
-          </select>
-        </Field>
-
-        <Field label="Modalidad" name="modality">{select('modality', MODALITIES)}</Field>
-        <Field label="Estado" name="status">{select('status', ACTIVITY_STATUSES)}</Field>
+        <div className="kp-form-grid-2">
+          <Field label="Modalidad" name="modality">{select('modality', MODALITIES)}</Field>
+          <Field label="Estado" name="status">{select('status', ACTIVITY_STATUSES)}</Field>
+        </div>
 
         <Field label="Dirección (busca y selecciona)" name="addressName" error={error('addressName')}>
           <input
@@ -378,7 +390,6 @@ export function ActivityForm() {
             type="text"
             autoComplete="off"
             placeholder="Ej: Carrer de Mallorca 401, Barcelona"
-            style={{ width: '100%', boxSizing: 'border-box' }}
             value={values.addressName}
             onChange={(e) => {
               if (e.target.value !== lastSelectedAddressRef.current && hasValidCoords) {
@@ -389,45 +400,21 @@ export function ActivityForm() {
             }}
             onBlur={handleBlur}
           />
-          {searchingAddress && <small style={{ display: 'block', marginTop: '4px' }}>Buscando direcciones…</small>}
+          {searchingAddress && <small className="hint">Buscando direcciones…</small>}
           {hasValidCoords && !searchingAddress && (
-            <small style={{ display: 'block', marginTop: '4px', color: '#16a34a' }}>
+            <small style={{ color: 'var(--tertiary)', fontWeight: 600 }}>
               ✓ Ubicación verificada ({Number(values.latitude).toFixed(4)}, {Number(values.longitude).toFixed(4)})
             </small>
           )}
           {suggestions.length > 0 && (
-            <ul
-              style={{
-                listStyle: 'none',
-                padding: 0,
-                margin: '4px 0',
-                border: '1px solid #ccc',
-                borderRadius: '4px',
-                backgroundColor: '#ffffff',
-                overflow: 'hidden',
-              }}
-            >
+            <ul className="kp-suggestions">
               {suggestions.map((s, idx) => {
                 const label = formatPhotonLabel(s);
                 return (
-                  <li
-                    key={idx}
-                    style={{ borderBottom: idx < suggestions.length - 1 ? '1px solid #eee' : 'none' }}
-                  >
+                  <li key={idx}>
                     <button
                       type="button"
-                      style={{
-                        width: '100%',
-                        textAlign: 'left',
-                        padding: '8px 12px',
-                        backgroundColor: '#ffffff',
-                        color: '#111827',
-                        border: 'none',
-                        cursor: 'pointer',
-                        display: 'block',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f3f4f6')}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
+                      className="kp-suggestion-btn"
                       onClick={() => handleSelectSuggestion(s)}
                     >
                       {label}
@@ -446,18 +433,27 @@ export function ActivityForm() {
           </select>
         </Field>
 
-        <Field label="Inicio" name="startTime" error={error('startTime')}>{input('startTime', 'datetime-local')}</Field>
-        <Field label="Fin" name="endTime" error={error('endTime')}>{input('endTime', 'datetime-local')}</Field>
+        <div className="kp-form-grid-2">
+          <Field label="Inicio" name="startTime" error={error('startTime')}>{input('startTime', 'datetime-local')}</Field>
+          <Field label="Fin" name="endTime" error={error('endTime')}>{input('endTime', 'datetime-local')}</Field>
+        </div>
 
-        <Field label="Aforo mínimo" name="minParticipants" error={error('minParticipants')}>{input('minParticipants', 'number')}</Field>
-        <Field label="Aforo máximo" name="maxParticipants" error={error('maxParticipants')}>{input('maxParticipants', 'number')}</Field>
-        <Field label="Precio (€)" name="price" error={error('price')}>{input('price', 'number')}</Field>
-        <Field label="Premio" name="prizeInfo" help="Opcional">{input('prizeInfo')}</Field>
+        <div className="kp-form-grid-2">
+          <Field label="Aforo mínimo" name="minParticipants" error={error('minParticipants')}>{input('minParticipants', 'number')}</Field>
+          <Field label="Aforo máximo" name="maxParticipants" error={error('maxParticipants')}>{input('maxParticipants', 'number')}</Field>
+        </div>
+
+        <div className="kp-form-grid-2">
+          <Field label="Precio (€)" name="price" error={error('price')}>{input('price', 'number')}</Field>
+          <Field label="Premio" name="prizeInfo" help="Opcional">{input('prizeInfo')}</Field>
+        </div>
 
         {submitError && <p role="alert">{submitError}</p>}
 
-        <button type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
-        <Link to="/activities">Cancelar</Link>
+        <div className="form-actions">
+          <button type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
+          <Link to="/activities" className="button secondary">Cancelar</Link>
+        </div>
       </form>
     </section>
   );

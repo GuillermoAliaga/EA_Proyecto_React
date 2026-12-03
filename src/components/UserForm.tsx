@@ -71,11 +71,17 @@ export function UserForm() {
     }
   };
 
-  if (loading) return <p>Cargando… </p>;
+  if (loading) return <p className="muted">Cargando… </p>;
 
   return (
-    <section>
-      <h1>{isEdit ? 'Editar usuario' : 'Nuevo usuario'}</h1>
+    <section className="kp-form-shell">
+      <div className="kp-page-header">
+        <div>
+          <span className="kp-badge kp-badge--leisure">Administración</span>
+          <h1 style={{ marginTop: '0.45rem' }}>{isEdit ? 'Editar usuario' : 'Nuevo usuario'}</h1>
+        </div>
+      </div>
+
       <form onSubmit={onSubmit} noValidate>
         <Field label="Nombre" name="name" error={error('name')}>
           <input id="name" name="name" value={values.name} onChange={handleChange} onBlur={handleBlur} />
@@ -103,8 +109,10 @@ export function UserForm() {
 
         {submitError && <p role="alert">{submitError}</p>}
 
-        <button type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
-        <Link to="/users">Cancelar</Link>
+        <div className="form-actions">
+          <button type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</button>
+          <Link to="/users" className="button secondary">Cancelar</Link>
+        </div>
       </form>
     </section>
   );

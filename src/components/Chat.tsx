@@ -188,62 +188,39 @@ export function Chat() {
 
   const statusConfig: Record<
     ConnectionStatus,
-    { label: string; bg: string; color: string }
+    { label: string; badgeClass: string; dotClass: string }
   > = {
-    connected: { label: 'Conectado', bg: '#dcfce7', color: '#166534' },
-    connecting: { label: 'Conectando…', bg: '#fef9c3', color: '#854d0e' },
-    disconnected: { label: 'Desconectado', bg: '#f1f5f9', color: '#475569' },
-    error: { label: 'Error de conexión', bg: '#fee2e2', color: '#991b1b' },
+    connected: { label: 'Conectado', badgeClass: 'kp-badge--mint', dotClass: '' },
+    connecting: { label: 'Conectando…', badgeClass: 'kp-badge--warning', dotClass: 'kp-pulse-dot--warning' },
+    disconnected: { label: 'Desconectado', badgeClass: '', dotClass: 'kp-pulse-dot--muted' },
+    error: { label: 'Error de conexión', badgeClass: 'kp-badge--danger', dotClass: 'kp-pulse-dot--danger' },
   };
 
   const currentStatus = statusConfig[connectionStatus];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', textAlign: 'left' }}>
+    <div className="kp-chat-shell">
       {/* Cabecera e indicador de estado */}
-      <div
-        className="card"
-        style={{
-          display: 'flex',
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-          textAlign: 'left',
-        }}
-      >
-        <div style={{ flex: '1 1 260px' }}>
-          <h2 style={{ margin: 0 }}>Chat en tiempo real</h2>
+      <div className="card kp-chat-header">
+        <div>
+          <h1 style={{ margin: 0, fontSize: '1.5rem' }}>Chat en tiempo real</h1>
           <p className="muted" style={{ margin: '0.25rem 0 0' }}>
             Habla con la comunidad, con los grupos de tus actividades o por mensaje directo.
           </p>
         </div>
 
-        <span
-          style={{
-            padding: '0.35rem 0.85rem',
-            borderRadius: '999px',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-            backgroundColor: currentStatus.bg,
-            color: currentStatus.color,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          ● {currentStatus.label}
+        <span className={`kp-badge ${currentStatus.badgeClass}`}>
+          <span className={`kp-pulse-dot ${currentStatus.dotClass}`} aria-hidden="true" />
+          {currentStatus.label}
         </span>
       </div>
 
       {/* Banner de error de conexión o de sala */}
       {errorMessage && (
         <div
-          className="card"
+          className="alert"
           role="alert"
           style={{
-            borderColor: '#ef4444',
-            backgroundColor: 'rgba(239, 68, 68, 0.1)',
-            color: '#ef4444',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -253,8 +230,8 @@ export function Chat() {
           <span>{errorMessage}</span>
           <button
             type="button"
+            className="danger kp-btn-sm"
             onClick={() => setErrorMessage(null)}
-            style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem' }}
           >
             Cerrar
           </button>
@@ -262,61 +239,31 @@ export function Chat() {
       )}
 
       {/* Layout responsive: Salas + Conversación + Usuarios online */}
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '1rem',
-          alignItems: 'stretch',
-        }}
-      >
+      <div className="kp-chat-grid">
         {/* Columna izquierda: Salas */}
-        <aside
-          className="card"
-          style={{
-            flex: '1 1 220px',
-            minWidth: '220px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem',
-            textAlign: 'left',
-          }}
-        >
+        <aside className="card kp-chat-sidebar">
           <div>
-            <h3 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>Salas</h3>
+            <h3>Salas</h3>
             <button
               type="button"
+              className={`kp-chat-room-btn ${activeRoom === chatRooms.general() ? 'is-active' : ''}`}
               onClick={() =>
                 handleSelectRoom(chatRooms.general(), 'Chat general')
               }
-              style={{
-                width: '100%',
-                textAlign: 'left',
-                fontWeight: activeRoom === chatRooms.general() ? 700 : 400,
-                opacity: activeRoom === chatRooms.general() ? 1 : 0.8,
-              }}
             >
               # General
             </button>
           </div>
 
           <div>
-            <h3 style={{ margin: '0 0 0.5rem', fontSize: '0.95rem' }}>
-              Mis actividades ({joinedActivities.length})
-            </h3>
+            <h3>Mis actividades ({joinedActivities.length})</h3>
 
             {joinedActivities.length === 0 ? (
               <p className="muted" style={{ fontSize: '0.85rem', margin: 0 }}>
                 No estás inscrito en ninguna actividad todavía.
               </p>
             ) : (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.4rem',
-                }}
-              >
+              <div className="kp-chat-room-list">
                 {joinedActivities.map((activity) => {
                   const roomId = chatRooms.activity(activity._id);
                   const isActive = activeRoom === roomId;
@@ -324,16 +271,8 @@ export function Chat() {
                     <button
                       key={activity._id}
                       type="button"
+                      className={`kp-chat-room-btn ${isActive ? 'is-active' : ''}`}
                       onClick={() => handleSelectRoom(roomId, activity.title)}
-                      style={{
-                        width: '100%',
-                        textAlign: 'left',
-                        fontWeight: isActive ? 700 : 400,
-                        opacity: isActive ? 1 : 0.8,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
                       title={activity.title}
                     >
                       {activity.title}
@@ -346,36 +285,16 @@ export function Chat() {
         </aside>
 
         {/* Columna central: Hilo de mensajes */}
-        <section
-          className="card"
-          style={{
-            flex: '999 1 360px',
-            minWidth: 'min(100%, 320px)',
-            display: 'flex',
-            flexDirection: 'column',
-            height: '520px',
-            padding: 0,
-            overflow: 'hidden',
-            textAlign: 'left',
-          }}
-        >
-          <div
-            style={{
-              padding: '0.85rem 1rem',
-              borderBottom: '1px solid var(--border, #e2e8f0)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '0.25rem',
-            }}
-          >
+        <section className="card kp-chat-main">
+          <div className="kp-chat-room-bar">
             <div style={{ minWidth: 0 }}>
-              <strong style={{ fontSize: '1rem' }}>{activeRoomTitle}</strong>
+              <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.02rem' }}>
+                {activeRoomTitle}
+              </strong>
               <span
                 className="muted"
                 style={{
-                  fontSize: '0.8rem',
+                  fontSize: '0.78rem',
                   marginLeft: '0.5rem',
                   wordBreak: 'break-all',
                 }}
@@ -386,21 +305,9 @@ export function Chat() {
           </div>
 
           {/* Lista de mensajes */}
-          <div
-            style={{
-              flex: 1,
-              overflowY: 'auto',
-              padding: '1rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.65rem',
-            }}
-          >
+          <div className="kp-chat-messages">
             {messages.length === 0 ? (
-              <p
-                className="muted"
-                style={{ textAlign: 'center', margin: 'auto 0' }}
-              >
+              <p className="muted" style={{ textAlign: 'center', margin: 'auto 0' }}>
                 Aún no hay mensajes en esta sala. ¡Sé el primero en escribir!
               </p>
             ) : (
@@ -414,39 +321,13 @@ export function Chat() {
                 return (
                   <div
                     key={msg._id}
-                    style={{
-                      alignSelf: isMine ? 'flex-end' : 'flex-start',
-                      maxWidth: '80%',
-                      padding: '0.55rem 0.85rem',
-                      borderRadius: '10px',
-                      backgroundColor: isMine
-                        ? 'var(--primary, #2563eb)'
-                        : 'var(--bg-subtle, rgba(148, 163, 184, 0.16))',
-                      color: isMine ? '#ffffff' : 'inherit',
-                    }}
+                    className={`kp-chat-bubble ${isMine ? 'kp-chat-bubble--mine' : ''}`}
                   >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        gap: '0.75rem',
-                        fontSize: '0.75rem',
-                        opacity: 0.85,
-                        marginBottom: '0.2rem',
-                      }}
-                    >
+                    <div className="kp-chat-bubble-meta">
                       <strong>{isMine ? 'Tú' : msg.user.name}</strong>
                       <span>{time}</span>
                     </div>
-                    <div
-                      style={{
-                        whiteSpace: 'pre-wrap',
-                        wordBreak: 'break-word',
-                        fontSize: '0.95rem',
-                      }}
-                    >
-                      {msg.text}
-                    </div>
+                    <div className="kp-chat-bubble-text">{msg.text}</div>
                   </div>
                 );
               })
@@ -455,15 +336,7 @@ export function Chat() {
           </div>
 
           {/* Formulario de envío */}
-          <form
-            onSubmit={handleSendMessage}
-            style={{
-              padding: '0.75rem 1rem',
-              borderTop: '1px solid var(--border, #e2e8f0)',
-              display: 'flex',
-              gap: '0.5rem',
-            }}
-          >
+          <form onSubmit={handleSendMessage} className="kp-chat-form">
             <input
               type="text"
               value={text}
@@ -471,7 +344,6 @@ export function Chat() {
               placeholder={`Escribe un mensaje en ${activeRoomTitle}…`}
               maxLength={2000}
               disabled={connectionStatus !== 'connected'}
-              style={{ flex: 1, minWidth: 0 }}
             />
             <button
               type="submit"
@@ -483,97 +355,60 @@ export function Chat() {
         </section>
 
         {/* Columna derecha: Usuarios conectados */}
-        <aside
-          className="card"
-          style={{
-            flex: '1 1 200px',
-            minWidth: '200px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.5rem',
-            textAlign: 'left',
-          }}
-        >
-          <h3 style={{ margin: '0 0 0.25rem', fontSize: '0.95rem' }}>
-            Conectados ({onlineUserIds.length})
-          </h3>
+        <aside className="card kp-chat-sidebar">
+          <div>
+            <h3>Conectados ({onlineUserIds.length})</h3>
 
-          {onlineUserIds.length === 0 ? (
-            <p className="muted" style={{ fontSize: '0.85rem', margin: 0 }}>
-              Ningún usuario conectado.
-            </p>
-          ) : (
-            <ul
-              style={{
-                listStyle: 'none',
-                padding: 0,
-                margin: 0,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.4rem',
-              }}
-            >
-              {onlineUserIds.map((onlineId) => {
-                const isMe = currentUserId === onlineId;
-                const displayName =
-                  userNames[onlineId] ?? `Usuario ${onlineId.slice(-4)}`;
-                const directRoom = currentUserId
-                  ? chatRooms.direct(currentUserId, onlineId)
-                  : '';
-                const isActiveDirect = !isMe && activeRoom === directRoom;
+            {onlineUserIds.length === 0 ? (
+              <p className="muted" style={{ fontSize: '0.85rem', margin: 0 }}>
+                Ningún usuario conectado.
+              </p>
+            ) : (
+              <ul className="kp-chat-room-list">
+                {onlineUserIds.map((onlineId) => {
+                  const isMe = currentUserId === onlineId;
+                  const displayName =
+                    userNames[onlineId] ?? `Usuario ${onlineId.slice(-4)}`;
+                  const directRoom = currentUserId
+                    ? chatRooms.direct(currentUserId, onlineId)
+                    : '';
+                  const isActiveDirect = !isMe && activeRoom === directRoom;
 
-                return (
-                  <li key={onlineId}>
-                    {isMe ? (
-                      <div
-                        style={{
-                          padding: '0.35rem 0.5rem',
-                          fontSize: '0.88rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                        }}
-                      >
-                        <span style={{ color: '#22c55e' }}>●</span>
-                        <span>{displayName} (tú)</span>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={!directRoom}
-                        onClick={() =>
-                          handleSelectRoom(directRoom, `Directo con ${displayName}`)
-                        }
-                        style={{
-                          width: '100%',
-                          textAlign: 'left',
-                          padding: '0.35rem 0.55rem',
-                          fontSize: '0.88rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.45rem',
-                          fontWeight: isActiveDirect ? 700 : 400,
-                          opacity: isActiveDirect ? 1 : 0.85,
-                        }}
-                        title={`Abrir chat directo con ${displayName}`}
-                      >
-                        <span style={{ color: '#22c55e' }}>●</span>
-                        <span
-                          style={{
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
+                  return (
+                    <li key={onlineId}>
+                      {isMe ? (
+                        <div className="kp-online-self">
+                          <span className="kp-pulse-dot" aria-hidden="true" />
+                          <span>{displayName} (tú)</span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!directRoom}
+                          className={`kp-chat-room-btn ${isActiveDirect ? 'is-active' : ''}`}
+                          onClick={() =>
+                            handleSelectRoom(directRoom, `Directo con ${displayName}`)
+                          }
+                          title={`Abrir chat directo con ${displayName}`}
                         >
-                          {displayName}
-                        </span>
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+                          <span className="kp-pulse-dot" aria-hidden="true" />
+                          <span
+                            style={{
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {displayName}
+                          </span>
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </aside>
       </div>
     </div>

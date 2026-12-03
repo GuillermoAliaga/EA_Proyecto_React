@@ -104,6 +104,7 @@ export function ActivitiesMap({
             !isJoined &&
             a.status === 'OPEN' &&
             enrolledCount < maxCount;
+          const isLeisure = a.category.toUpperCase() === 'LEISURE';
 
           const routePositions: [number, number][] =
             a.route?.path?.coordinates?.map(([lng, lat]) => [lat, lng]) ?? [];
@@ -112,42 +113,36 @@ export function ActivitiesMap({
             <div key={a._id}>
               <Marker position={position}>
                 <Popup>
-                  <div style={{ minWidth: '200px', display: 'grid', gap: '0.35rem' }}>
-                    <div style={{ fontSize: '0.75rem', opacity: 0.75 }}>
-                      {a.category} · {a.subcategory}
-                      {a.location.isStoreLocation ? ' · Tienda oficial' : ''}
+                  <div style={{ minWidth: '215px', display: 'grid', gap: '0.45rem' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center' }}>
+                      <span className={`kp-badge ${isLeisure ? 'kp-badge--leisure' : 'kp-badge--sport'}`}>
+                        {a.category} · {a.subcategory}
+                      </span>
+                      {a.location.isStoreLocation && (
+                        <span className="kp-badge kp-badge--mint">Tienda</span>
+                      )}
                     </div>
-                    <strong style={{ fontSize: '0.95rem' }}>{a.title}</strong>
-                    <div style={{ fontSize: '0.82rem' }}>
+                    <strong style={{ fontSize: '0.98rem', fontFamily: 'var(--font-display)' }}>{a.title}</strong>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
                       {a.location.addressName}
                     </div>
-                    <div style={{ fontSize: '0.82rem' }}>
-                      Plazas: <strong>{enrolledCount} / {maxCount}</strong> ·{' '}
+                    <div style={{ fontSize: '0.82rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span>
+                        Plazas: <strong>{enrolledCount} / {maxCount}</strong>
+                      </span>
                       <strong>{a.pricing?.price > 0 ? `${a.pricing.price} €` : 'Gratis'}</strong>
                     </div>
 
-                   {isJoined && (
+                    {isJoined && (
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', marginTop: '0.25rem' }}>
-                        <span
-                          style={{
-                            padding: '0.2rem 0.5rem',
-                            borderRadius: '4px',
-                            backgroundColor: '#dcfce7',
-                            color: '#166534',
-                            fontSize: '0.8rem',
-                            fontWeight: 600,
-                          }}
-                        >
-                          Inscrito
-                        </span>
+                        <span className="kp-badge kp-badge--mint">Inscrito</span>
 
                         {a.status !== 'COMPLETED' && a.status !== 'CANCELLED' && (
                           <button
                             type="button"
-                            className="danger"
+                            className="danger kp-btn-sm"
                             disabled={enrollingId === a._id}
                             onClick={() => onUnenroll(a._id)}
-                            style={{ padding: '0.25rem 0.55rem', fontSize: '0.8rem' }}
                           >
                             {enrollingId === a._id ? 'Saliendo…' : 'Desapuntarme'}
                           </button>
@@ -158,9 +153,10 @@ export function ActivitiesMap({
                     {canEnroll && (
                       <button
                         type="button"
+                        className={`kp-btn-sm ${isLeisure ? 'leisure' : ''}`}
                         disabled={enrollingId === a._id}
                         onClick={() => onEnroll(a._id)}
-                        style={{ marginTop: '0.25rem', padding: '0.3rem 0.6rem', fontSize: '0.82rem' }}
+                        style={{ marginTop: '0.25rem', width: '100%' }}
                       >
                         {enrollingId === a._id ? 'Inscribiendo…' : 'Inscribirme'}
                       </button>
@@ -170,7 +166,10 @@ export function ActivitiesMap({
               </Marker>
 
               {routePositions.length > 1 && (
-                <Polyline positions={routePositions} pathOptions={{ color: '#5c6bc0', weight: 4 }} />
+                <Polyline
+                  positions={routePositions}
+                  pathOptions={{ color: isLeisure ? '#5b4dff' : '#ff5a36', weight: 4 }}
+                />
               )}
             </div>
           );

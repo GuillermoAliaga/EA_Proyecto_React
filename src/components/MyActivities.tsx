@@ -26,84 +26,91 @@ export function MyActivities() {
   };
 
   return (
-    <section>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+    <section className="kp-page">
+      <div className="kp-page-header">
         <div>
-          <h1 style={{ margin: 0 }}>Mis actividades</h1>
-          <small style={{ color: 'var(--muted)' }}>Actividades creadas o en las que participas</small>
+          <h1>Mis actividades</h1>
+          <small className="kp-section-sub">Actividades creadas o en las que participas</small>
         </div>
-        <Link to="/my-activities/calendar">
-          <button type="button">Ver en calendario</button>
+        <Link to="/my-activities/calendar" className="button leisure">
+          Ver en calendario
         </Link>
       </div>
 
-      {loading && <p>Cargando tus actividades…</p>}
+      {loading && <p className="muted">Cargando tus actividades…</p>}
       {error && <p role="alert">{error}</p>}
 
       {!loading && !error && activities.length === 0 && (
-        <div style={{ padding: '1.5rem', border: '1px solid var(--border)', borderRadius: '8px', backgroundColor: 'var(--surface)' }}>
-          <p style={{ marginTop: 0 }}>Aún no tienes actividades creadas ni inscripciones activas.</p>
-          <Link to="/activities">
-            <button type="button">Explorar actividades</button>
-          </Link>
+        <div className="kp-panel" style={{ display: 'grid', gap: '0.85rem' }}>
+          <p className="muted" style={{ margin: 0 }}>
+            Aún no tienes actividades creadas ni inscripciones activas.
+          </p>
+          <div>
+            <Link to="/activities" className="button">Explorar actividades</Link>
+          </div>
         </div>
       )}
 
       {!loading && !error && activities.length > 0 && (
-        <div style={{ display: 'grid', gap: '1rem' }}>
+        <div className="kp-activities-grid">
           {activities.map((a) => {
             const creatorId = typeof a.creatorId === 'string' ? a.creatorId : a.creatorId?._id;
             const isCreator = user?._id === creatorId;
             const canUnenroll = !isCreator && a.status !== 'COMPLETED' && a.status !== 'CANCELLED';
+            const isLeisure = a.category.toUpperCase() === 'LEISURE';
 
             return (
               <article
                 key={a._id}
-                style={{
-                  border: '1px solid var(--border)',
-                  borderRadius: '8px',
-                  padding: '1rem',
-                  backgroundColor: 'var(--surface)',
-                  color: 'var(--text)',
-                }}
+                className={`kp-activity-card ${isLeisure ? 'kp-activity-card--leisure' : ''}`}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
-                  <div>
-                    <h2 style={{ margin: '0 0 0.25rem 0' }}>{a.title}</h2>
-                    <small style={{ color: 'var(--muted)' }}>
-                      {a.category} · {a.subcategory} · Estado: <strong>{a.status}</strong> ·{' '}
-                      <strong>{isCreator ? 'Organizador' : 'Inscrito'}</strong>
-                    </small>
+                <div style={{ display: 'grid', gap: '0.65rem' }}>
+                  <div className="kp-activity-top">
+                    <div className="kp-activity-badges">
+                      <span className={`kp-badge ${isLeisure ? 'kp-badge--leisure' : 'kp-badge--sport'}`}>
+                        {a.category} · {a.subcategory}
+                      </span>
+                      <span className={`kp-badge ${isCreator ? 'kp-badge--leisure' : 'kp-badge--mint'}`}>
+                        {isCreator ? 'Organizador' : 'Inscrito'}
+                      </span>
+                      <span className="kp-badge">{a.status}</span>
+                    </div>
+                    <span className="kp-price-pill">
+                      {a.pricing?.price > 0 ? `${a.pricing.price} €` : 'Gratis'}
+                    </span>
                   </div>
-                  <span style={{ fontWeight: 'bold' }}>
-                    {a.pricing?.price > 0 ? `${a.pricing.price} €` : 'Gratis'}
-                  </span>
+
+                  <h2 className="kp-activity-title" style={{ fontSize: '1.22rem' }}>{a.title}</h2>
+                  <p className="kp-activity-desc">{a.description}</p>
                 </div>
 
-                <p style={{ margin: '0.75rem 0' }}>{a.description}</p>
+                <div style={{ display: 'grid', gap: '0.8rem' }}>
+                  <div className="kp-meta-stack">
+                    <div className="kp-meta-row">
+                      <span className="kp-meta-label">Ubicación</span>
+                      <span className="kp-meta-val">{a.location?.addressName ?? 'Sin dirección'}</span>
+                    </div>
+                    <div className="kp-meta-row">
+                      <span className="kp-meta-label">Fecha</span>
+                      <span className="kp-meta-val">
+                        {a.schedule?.startTime ? new Date(a.schedule.startTime).toLocaleString() : '—'}
+                      </span>
+                    </div>
+                  </div>
 
-                <div style={{ fontSize: '0.9rem', color: 'var(--muted)', display: 'grid', gap: '0.25rem' }}>
-                  <div>
-                    <strong style={{ color: 'var(--text)' }}>Ubicación:</strong> {a.location?.addressName ?? 'Sin dirección'}
-                  </div>
-                  <div>
-                    <strong style={{ color: 'var(--text)' }}>Fecha:</strong>{' '}
-                    {a.schedule?.startTime ? new Date(a.schedule.startTime).toLocaleString() : '—'}
-                  </div>
+                  {canUnenroll && (
+                    <div className="kp-activity-footer">
+                      <button
+                        type="button"
+                        className="danger kp-btn-sm"
+                        disabled={busyId === a._id}
+                        onClick={() => handleUnenroll(a._id)}
+                      >
+                        {busyId === a._id ? 'Saliendo…' : 'Desapuntarme'}
+                      </button>
+                    </div>
+                  )}
                 </div>
-
-                {canUnenroll && (
-                  <div style={{ marginTop: '0.75rem' }}>
-                    <button
-                      type="button"
-                      className="danger"
-                      disabled={busyId === a._id}
-                      onClick={() => handleUnenroll(a._id)}
-                    >
-                      {busyId === a._id ? 'Saliendo…' : 'Desapuntarme'}
-                    </button>
-                  </div>
-                )}
               </article>
             );
           })}

@@ -12,13 +12,6 @@ import { errorMessage, isAbort } from '../utils/api-error';
 
 const PAGE_SIZE = 10;
 
-type ConfirmAction =
-  | { type: 'archive'; id: string; title: string }
-  | { type: 'restore'; id: string; title: string }
-  | { type: 'delete'; id: string; title: string }
-  | { type: 'bulk-archive'; ids: string[] }
-  | { type: 'bulk-delete'; ids: string[] };
-
 export function ActivitiesList() {
   const { user, canPublishActivities } = useAuth();
   const { showToast } = useToast();
@@ -142,61 +135,9 @@ export function ActivitiesList() {
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
-
-        {isAdmin && (
-          <label className="kp-check-label">
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(e) => {
-                setShowArchived(e.target.checked);
-                setPage(1);
-              }}
-            />
-            Ver archivadas
-          </label>
-        )}
       </div>
-
-      {/* Barra de acciones en lote (solo ADMIN) */}
-      {isAdmin && !loading && !error && activities.length > 0 && (
-        <div className="kp-bulk-bar">
-          <label className="kp-check-label">
-            <input
-              type="checkbox"
-              checked={allSelected}
-              onChange={(e) => toggleAll(allCurrentIds, e.target.checked)}
-            />
-            Seleccionar todas ({selectedIds.length} seleccionadas)
-          </label>
-
-          {selectedIds.length > 0 && (
-            <>
-              {!showArchived && (
-                <button
-                  type="button"
-                  className="leisure kp-btn-sm"
-                  onClick={() => setConfirmAction({ type: 'bulk-archive', ids: selectedIds })}
-                >
-                  Archivar seleccionadas ({selectedIds.length})
-                </button>
-              )}
-              <button
-                type="button"
-                className="danger-solid kp-btn-sm"
-                onClick={() => setConfirmAction({ type: 'bulk-delete', ids: selectedIds })}
-              >
-                Eliminar seleccionadas ({selectedIds.length})
-              </button>
-            </>
-          )}
-        </div>
-      )}
 
       {loading && <p className="muted">Cargando…</p>}
-      </div>
-
-      {loading && <p>Cargando…</p>}
       {error && <p role="alert">{error}</p>}
 
       {!loading && !error && activities.length === 0 && (
@@ -220,15 +161,14 @@ export function ActivitiesList() {
               const creatorId = typeof a.creatorId === 'string' ? a.creatorId : a.creatorId?._id;
               const isMine = Boolean(user) && creatorId === user?._id;
               const isFull = enrolledCount >= maxCount || a.status === 'FULL';
-              const isUnavailable = isFull || a.status === 'COMPLETED' || a.status === 'CANCELLED';
+              const isClosedStatus = a.status === 'COMPLETED' || a.status === 'CANCELLED';
+              const isUnavailable = isFull || isClosedStatus;
+              const isLastSpots =
+                a.status === 'OPEN' &&
+                !isFull &&
+                maxCount > 0 &&
+                maxCount - enrolledCount <= 3;
               const isLeisure = a.category.toUpperCase() === 'LEISURE';
-const isClosedStatus = a.status === 'COMPLETED' || a.status === 'CANCELLED';
-const isUnavailable = isFull || isClosedStatus;
-const isLastSpots =
-  a.status === 'OPEN' &&
-  !isFull &&
-  maxCount > 0 &&
-  maxCount - enrolledCount <= 3;
 
               return (
                 <article
@@ -237,37 +177,19 @@ const isLastSpots =
                 >
                   <div style={{ display: 'grid', gap: '0.65rem' }}>
                     <div className="kp-activity-top">
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', minWidth: 0 }}>
-                        {isAdmin && (
-                          <input
-                            type="checkbox"
-                            aria-label={`Seleccionar ${a.title}`}
-                            checked={selected.has(a._id)}
-                            onChange={() => toggle(a._id)}
-                            style={{ marginTop: '0.2rem', flexShrink: 0 }}
-                          />
-                        )}
-                        <div className="kp-activity-badges">
-                          <span className={`kp-badge ${isLeisure ? 'kp-badge--leisure' : 'kp-badge--sport'}`}>
-                            {a.category} · {a.subcategory}
-                          </span>
-                          <span className="kp-badge">{a.modality}</span>
-                          <span className={`kp-badge ${a.status === 'OPEN' ? 'kp-badge--mint' : ''}`}>
-                            {a.status}
-                          </span>
-                          {a.deleted && <span className="kp-badge kp-badge--danger">Archivada</span>}
-                        </div>
+                      <div className="kp-activity-badges">
+                        <span className={`kp-badge ${isLeisure ? 'kp-badge--leisure' : 'kp-badge--sport'}`}>
+                          {a.category} · {a.subcategory}
+                        </span>
+                        <span className="kp-badge">{a.modality}</span>
+                        <span className={`kp-badge ${a.status === 'OPEN' ? 'kp-badge--mint' : ''}`}>
+                          {a.status}
+                        </span>
                       </div>
 
                       <span className="kp-price-pill">
                         {a.pricing?.price > 0 ? `${a.pricing.price} €` : 'Gratis'}
                       </span>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
-                    <div>
-                      <h2 style={{ margin: '0 0 0.25rem 0' }}>{a.title}</h2>
-                      <small style={{ color: 'var(--muted)' }}>
-                        {a.category} · {a.subcategory} · {a.modality} · Estado: <strong>{a.status}</strong>
-                      </small>
                     </div>
 
                     <h2 className="kp-activity-title" style={{ fontSize: '1.22rem' }}>{a.title}</h2>
@@ -290,68 +212,27 @@ const isLastSpots =
                       </div>
                       <div className="kp-meta-row">
                         <span className="kp-meta-label">Plazas</span>
-                        <span className={`kp-badge ${isFull ? '' : 'kp-badge--mint'}`}>
-                          {!isFull && <span className="kp-pulse-dot" aria-hidden="true" />}
-                          {enrolledCount} / {maxCount} plazas
-                        </span>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+                          <span className={`kp-badge ${isFull || isClosedStatus ? '' : 'kp-badge--mint'}`}>
+                            {!isFull && !isClosedStatus && <span className="kp-pulse-dot" aria-hidden="true" />}
+                            {enrolledCount} / {maxCount} plazas
+                          </span>
+                          {isLastSpots && (
+                            <span className="kp-badge kp-badge--warning">Últimas plazas</span>
+                          )}
+                          {isClosedStatus && (
+                            <span className="kp-badge kp-badge--danger">
+                              Esta actividad ya no está disponible
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
 
                     <div className="kp-activity-footer">
                       <div className="kp-activity-actions">
-                        {/* Acción de inscripción (solo rol USER, el backend rechaza ADMIN con 403) */}
-                        {user && !isAdmin && !showArchived && (
-                  <div style={{ fontSize: '0.9rem', color: 'var(--muted)', display: 'grid', gap: '0.25rem' }}>
-                    <div>
-                      <strong style={{ color: 'var(--text)' }}>Ubicación:</strong> {a.location?.addressName ?? 'Sin dirección'}
-                    </div>
-                    <div>
-                      <strong style={{ color: 'var(--text)' }}>Horario:</strong>{' '}
-                      {a.schedule?.startTime ? new Date(a.schedule.startTime).toLocaleString() : '—'}
-                      {a.schedule?.endTime ? ` — ${new Date(a.schedule.endTime).toLocaleString()}` : ''}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-  <span>
-    <strong style={{ color: 'var(--text)' }}>Plazas:</strong> {enrolledCount} / {maxCount}
-  </span>
-  {isLastSpots && (
-    <span
-      style={{
-        padding: '0.15rem 0.5rem',
-        backgroundColor: '#fef3c7',
-        color: '#92400e',
-        border: '1px solid #f59e0b',
-        borderRadius: '999px',
-        fontSize: '0.75rem',
-        fontWeight: 600,
-      }}
-    >
-      Últimas plazas
-    </span>
-  )}
-  {isClosedStatus && (
-    <span
-      style={{
-        padding: '0.15rem 0.5rem',
-        backgroundColor: '#fee2e2',
-        color: '#991b1b',
-        border: '1px solid #ef4444',
-        borderRadius: '999px',
-        fontSize: '0.75rem',
-        fontWeight: 600,
-      }}
-    >
-      Esta actividad ya no está disponible
-    </span>
-  )}
-</div>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '1rem' }}>
-                    {/* Acción de inscripción (USER y ADMIN) */}
-                    {user && (
-                      <>
-                        {isJoined ? (
+                        {/* Acción de inscripción (USER y ADMIN) */}
+                        {user && (
                           <>
                             {isJoined ? (
                               <>
@@ -387,45 +268,8 @@ const isLastSpots =
                           </>
                         )}
 
-                        {/* Acciones exclusivas de ADMIN */}
-                        {isAdmin && (
-                          <>
-                            {!a.deleted && (
-                              <Link to={`/activities/${a._id}/edit`} className="button secondary kp-btn-sm">
-                                Editar
-                              </Link>
-                            )}
-
-                            {!a.deleted ? (
-                              <button
-                                type="button"
-                                className="leisure kp-btn-sm"
-                                onClick={() => setConfirmAction({ type: 'archive', id: a._id, title: a.title })}
-                              >
-                                Archivar
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                className="mint kp-btn-sm"
-                                onClick={() => setConfirmAction({ type: 'restore', id: a._id, title: a.title })}
-                              >
-                                Restaurar
-                              </button>
-                            )}
-
-                            <button
-                              type="button"
-                              className="danger-solid kp-btn-sm"
-                              onClick={() => setConfirmAction({ type: 'delete', id: a._id, title: a.title })}
-                            >
-                              Eliminar
-                            </button>
-                          </>
-                        )}
-
-                        {/* Denunciar: no en archivadas ni en mis propias actividades */}
-                        {user && !a.deleted && !isMine && (
+                        {/* Denunciar: no en mis propias actividades */}
+                        {user && !isMine && (
                           <Link
                             to={`/reports/new?targetType=ACTIVITY&targetId=${a._id}&title=${encodeURIComponent(a.title)}`}
                             className="button secondary kp-btn-sm"
@@ -436,19 +280,6 @@ const isLastSpots =
                         )}
                       </div>
                     </div>
-                          )
-                        )}
-                      </>
-                    )}
-
-                    {/* Denunciar: no en mis propias actividades */}
-                    {user && !isMine && (
-                      <Link
-                        to={`/reports/new?targetType=ACTIVITY&targetId=${a._id}&title=${encodeURIComponent(a.title)}`}
-                      >
-                        <button type="button">Denunciar</button>
-                      </Link>
-                    )}
                   </div>
                 </article>
               );

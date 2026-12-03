@@ -60,11 +60,12 @@ export function Navbar() {
             <>
               <NavLink to="/" end className="nav-link">Inicio</NavLink>
               <NavLink to="/activities" end className="nav-link">Actividades</NavLink>
+              <NavLink to="/my-activities" className="nav-link">Mis actividades</NavLink>
               <NavLink to="/chat" className="nav-link">Chat</NavLink>
             </>
           )}
 
-          {/* STORE_HOST / ADMIN */}
+          {/* STORE_HOST */}
           {canPublishActivities && (
             <NavLink to="/activities/new" className="nav-link">+ Nueva actividad</NavLink>
           )}
@@ -87,42 +88,6 @@ export function Navbar() {
             </>
           )}
         </div>
-      <nav className="nav-links" aria-label="Principal">
-        {/* Visitante */}
-        {!user && (
-          <>
-            <NavLink to="/login" className="nav-link">Iniciar sesión</NavLink>
-            <NavLink to="/register" className="nav-link">Registro</NavLink>
-          </>
-        )}
-
-        {/* Cualquier usuario con sesión */}
-        {user && (
-          <>
-            <NavLink to="/" end className="nav-link">Inicio</NavLink>
-            <NavLink to="/activities" end className="nav-link">Actividades</NavLink>
-            <NavLink to="/chat" className="nav-link">Chat</NavLink>
-            <NavLink to="/my-activities" className="nav-link">Mis actividades</NavLink>
-          </>
-        )}
-
-        {/* STORE_HOST */}
-        {canPublishActivities && (
-          <NavLink to="/activities/new" className="nav-link">Nueva actividad</NavLink>
-        )}
-      </nav>
-
-      {/* Zona derecha: selector de tema (siempre visible) y sesión si está logueado */}
-      <div className="nav-session">
-        <ThemeToggle />
-        {user && (
-          <>
-            <span className="nav-user">{user.name}</span>
-            <button type="button" className="nav-btn nav-btn--logout" onClick={onLogout}>
-              Salir
-            </button>
-          </>
-        )}
       </div>
     </header>
   );

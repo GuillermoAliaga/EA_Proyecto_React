@@ -62,65 +62,55 @@ export function MyActivitiesCalendar() {
   const selectedActivities = activitiesByDay.get(selectedDayKey) ?? [];
 
   return (
-    <section>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+    <section className="kp-page">
+      <div className="kp-page-header">
         <div>
-          <h1 style={{ margin: 0 }}>Calendario de mis actividades</h1>
-          <small style={{ color: 'var(--muted)' }}>Consulta tus próximas sesiones por fecha</small>
+          <h1>Calendario de mis actividades</h1>
+          <small className="kp-section-sub">Consulta tus próximas sesiones por fecha</small>
         </div>
-        <Link to="/my-activities">
-          <button type="button">Ver listado</button>
+        <Link to="/my-activities" className="button secondary">
+          Ver listado
         </Link>
       </div>
 
-      {loading && <p>Cargando calendario…</p>}
+      {loading && <p className="muted">Cargando calendario…</p>}
       {error && <p role="alert">{error}</p>}
 
       {!loading && !error && activities.length === 0 && (
-        <div style={{ padding: '1.5rem', border: '1px solid var(--border)', borderRadius: '8px', backgroundColor: 'var(--surface)', marginBottom: '1rem' }}>
-          <p style={{ marginTop: 0 }}>No tienes actividades programadas en tu calendario.</p>
-          <Link to="/activities">
-            <button type="button">Explorar actividades</button>
-          </Link>
+        <div className="kp-panel" style={{ display: 'grid', gap: '0.85rem' }}>
+          <p className="muted" style={{ margin: 0 }}>
+            No tienes actividades programadas en tu calendario.
+          </p>
+          <div>
+            <Link to="/activities" className="button">Explorar actividades</Link>
+          </div>
         </div>
       )}
 
       {!loading && !error && (
         <>
           {/* Controles del mes */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-            <button type="button" onClick={prevMonth}>← Anterior</button>
-            <strong style={{ textTransform: 'capitalize', fontSize: '1.1rem' }}>{monthLabel}</strong>
-            <button type="button" onClick={nextMonth}>Siguiente →</button>
+          <div className="kp-cal-nav">
+            <button type="button" className="secondary kp-btn-sm" onClick={prevMonth}>
+              ← Anterior
+            </button>
+            <strong className="kp-cal-month">{monthLabel}</strong>
+            <button type="button" className="secondary kp-btn-sm" onClick={nextMonth}>
+              Siguiente →
+            </button>
           </div>
 
           {/* Rejilla del calendario */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-              gap: '0.35rem',
-              marginBottom: '1.25rem',
-            }}
-          >
+          <div className="kp-cal-grid">
             {WEEKDAYS.map((day) => (
-              <div
-                key={day}
-                style={{
-                  textAlign: 'center',
-                  fontWeight: 600,
-                  fontSize: '0.85rem',
-                  color: 'var(--muted)',
-                  padding: '0.25rem 0',
-                }}
-              >
+              <div key={day} className="kp-cal-weekday">
                 {day}
               </div>
             ))}
 
             {calendarDays.map((date, idx) => {
               if (!date) {
-                return <div key={`empty-${idx}`} style={{ minHeight: '72px' }} />;
+                return <div key={`empty-${idx}`} style={{ minHeight: '78px' }} />;
               }
               const key = toDateKey(date);
               const dayItems = activitiesByDay.get(key) ?? [];
@@ -131,38 +121,11 @@ export function MyActivitiesCalendar() {
                   key={key}
                   type="button"
                   onClick={() => setSelectedDayKey(key)}
-                  style={{
-                    minHeight: '72px',
-                    padding: '0.4rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'flex-start',
-                    justifyContent: 'space-between',
-                    border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border)',
-                    borderRadius: '6px',
-                    backgroundColor: dayItems.length > 0 ? 'var(--surface-alt)' : 'var(--surface)',
-                    color: 'var(--text)',
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                  }}
+                  className={`kp-cal-day ${dayItems.length > 0 ? 'kp-cal-day--has-events' : ''} ${isSelected ? 'kp-cal-day--selected' : ''}`}
                 >
-                  <span style={{ fontWeight: isSelected ? 700 : 500, fontSize: '0.85rem' }}>
-                    {date.getDate()}
-                  </span>
+                  <span className="kp-cal-day-num">{date.getDate()}</span>
                   {dayItems.length > 0 && (
-                    <span
-                      style={{
-                        fontSize: '0.72rem',
-                        padding: '0.1rem 0.4rem',
-                        borderRadius: '999px',
-                        backgroundColor: 'var(--primary)',
-                        color: '#ffffff',
-                        maxWidth: '100%',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
+                    <span className="kp-cal-chip">
                       {dayItems.length === 1 ? dayItems[0].title : `${dayItems.length} actividades`}
                     </span>
                   )}
@@ -172,10 +135,10 @@ export function MyActivitiesCalendar() {
           </div>
 
           {/* Detalle del día seleccionado */}
-          <div style={{ border: '1px solid var(--border)', borderRadius: '8px', padding: '1rem', backgroundColor: 'var(--surface)' }}>
-            <h2 style={{ marginTop: 0, fontSize: '1.05rem' }}>Actividades del {selectedDayKey}</h2>
+          <div className="kp-panel" style={{ display: 'grid', gap: '0.75rem' }}>
+            <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Actividades del {selectedDayKey}</h2>
             {selectedActivities.length === 0 ? (
-              <p style={{ color: 'var(--muted)', marginBottom: 0 }}>No tienes actividades para este día.</p>
+              <p className="muted" style={{ margin: 0 }}>No tienes actividades para este día.</p>
             ) : (
               <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '0.5rem' }}>
                 {selectedActivities.map((act) => (
@@ -184,7 +147,7 @@ export function MyActivitiesCalendar() {
                     {act.schedule?.startTime
                       ? new Date(act.schedule.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                       : 'Sin hora'}{' '}
-                    · {act.location?.addressName ?? 'Sin ubicación'}
+                    · <span className="muted">{act.location?.addressName ?? 'Sin ubicación'}</span>
                   </li>
                 ))}
               </ul>

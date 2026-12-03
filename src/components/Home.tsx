@@ -152,29 +152,14 @@ export function Home() {
             </div>
           </div>
 
-          <div className="kp-stat-card">
-            <div className="kp-stat-label">
-              {isAdmin ? 'Total publicadas' : 'Tus inscripciones'}
+          <Link to="/my-activities" className="kp-stat-card" style={{ textDecoration: 'none' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+              <span className="kp-stat-label">Mis actividades</span>
+              <span style={{ color: 'var(--primary-soft)', fontSize: '0.82rem', fontWeight: 700, fontFamily: 'var(--font-display)' }}>
+                Ver →
+              </span>
             </div>
             <div className="kp-stat-value kp-stat-value--sport">
-              {loading ? '—' : isAdmin ? activities.length : myJoinedActivities.length}
-          <Link
-            to="/my-activities"
-            style={{
-              display: 'block',
-              textDecoration: 'none',
-              color: 'inherit',
-              padding: '0.9rem 1rem',
-              borderRadius: '8px',
-              border: '1px solid var(--border)',
-              backgroundColor: 'var(--surface-alt)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', color: 'var(--muted)' }}>
-              <span>Mis actividades</span>
-              <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Ver →</span>
-            </div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 700, marginTop: '0.2rem' }}>
               {loading ? '—' : myJoinedActivities.length}
             </div>
           </Link>
@@ -185,16 +170,6 @@ export function Home() {
               {loading ? '—' : storeHostedCount}
             </div>
           </div>
-
-          {isAdmin && (
-            <div className="kp-stat-card">
-              <div className="kp-stat-label">Gestión rápida</div>
-              <div className="kp-stat-links">
-                <Link to="/users">Usuarios</Link>
-                <Link to="/reports">Reportes</Link>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -335,10 +310,8 @@ export function Home() {
                       </div>
                     </div>
 
-                    {user && !isAdmin && (
-                      <div className="kp-activity-footer" style={{ paddingTop: '0.65rem' }}>
                     {user && (
-                      <div>
+                      <div className="kp-activity-footer" style={{ paddingTop: '0.65rem' }}>
                         {isJoined ? (
                           <div className="kp-activity-actions" style={{ justifyContent: 'space-between' }}>
                             <span className="kp-badge kp-badge--mint">

@@ -15,7 +15,7 @@ const SUBCATEGORY_LABELS: Record<string, string> = {
 };
 
 export function Home() {
-  const { user, isAdmin, canPublishActivities } = useAuth();
+  const { user, canPublishActivities } = useAuth();
   const { showToast } = useToast();
 
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -129,6 +129,9 @@ export function Home() {
             <Link to="/activities" className="button">
               Explorar actividades
             </Link>
+            <Link to="/my-activities" className="button secondary">
+              Mis actividades
+            </Link>
             <Link to="/chat" className="button secondary">
               Abrir chat
             </Link>
@@ -155,8 +158,26 @@ export function Home() {
             </div>
             <div className="kp-stat-value kp-stat-value--sport">
               {loading ? '—' : isAdmin ? activities.length : myJoinedActivities.length}
+          <Link
+            to="/my-activities"
+            style={{
+              display: 'block',
+              textDecoration: 'none',
+              color: 'inherit',
+              padding: '0.9rem 1rem',
+              borderRadius: '8px',
+              border: '1px solid var(--border)',
+              backgroundColor: 'var(--surface-alt)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', color: 'var(--muted)' }}>
+              <span>Mis actividades</span>
+              <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Ver →</span>
             </div>
-          </div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 700, marginTop: '0.2rem' }}>
+              {loading ? '—' : myJoinedActivities.length}
+            </div>
+          </Link>
 
           <div className="kp-stat-card">
             <div className="kp-stat-label">En tiendas locales</div>
@@ -219,7 +240,6 @@ export function Home() {
           <ActivitiesMap
             activities={mapActivities}
             currentUserId={user?._id}
-            isAdmin={isAdmin}
             enrollingId={enrollingId}
             onEnroll={handleEnroll}
             onUnenroll={handleUnenroll}
@@ -317,6 +337,8 @@ export function Home() {
 
                     {user && !isAdmin && (
                       <div className="kp-activity-footer" style={{ paddingTop: '0.65rem' }}>
+                    {user && (
+                      <div>
                         {isJoined ? (
                           <div className="kp-activity-actions" style={{ justifyContent: 'space-between' }}>
                             <span className="kp-badge kp-badge--mint">

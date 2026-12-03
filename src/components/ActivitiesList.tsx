@@ -6,9 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { useListControls } from '../hooks/useListControls';
-import { useSelection } from '../hooks/useSelection';
 import { Pagination } from './Pagination';
-import { ConfirmModal } from './ConfirmModal';
 import { ACTIVITY_STATUSES, CATEGORIES, type Activity } from '../models';
 import { errorMessage, isAbort } from '../utils/api-error';
 
@@ -22,21 +20,17 @@ type ConfirmAction =
   | { type: 'bulk-delete'; ids: string[] };
 
 export function ActivitiesList() {
-  const { user, isAdmin, canPublishActivities } = useAuth();
+  const { user, canPublishActivities } = useAuth();
   const { showToast } = useToast();
   const { search, page, setSearch, setPage } = useListControls();
-  const { selected, toggle, toggleAll, clear } = useSelection();
 
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
-  const [showArchived, setShowArchived] = useState(false);
 
   const [categoriesList, setCategoriesList] = useState<CategoryItem[]>(() =>
     CATEGORIES.map((slug) => ({ name: slug, slug, subcategories: [] })),
   );
   const [enrollingId, setEnrollingId] = useState<string | null>(null);
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
-  const [busyModal, setBusyModal] = useState(false);
 
   // Cargar catálogo dinámico de categorías normalizado en mayúsculas
   useEffect(() => {
@@ -51,10 +45,10 @@ export function ActivitiesList() {
         }
       })
       .catch((e) => {
-        if (!isAbort(e)) console.error('Error cargando categorías:', e);
+        if (!isAbort(e)) showToast(errorMessage(e));
       });
     return () => controller.abort();
-  }, []);
+  }, [showToast]);
 
   const {
     items: activities,
@@ -69,14 +63,8 @@ export function ActivitiesList() {
     search,
     category: category ? category.toUpperCase() : '',
     status,
-    showDeleted: isAdmin ? showArchived : false,
+    showDeleted: false,
   });
-
-  // Limpiar selección al cambiar de página, filtro o vista de archivados
-  useEffect(() => {
-    clear();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, search, category, status, showArchived]);
 
   const handleEnroll = async (id: string) => {
     setEnrollingId(id);
@@ -103,85 +91,6 @@ export function ActivitiesList() {
       setEnrollingId(null);
     }
   };
-
-  const handleConfirmAction = async () => {
-    if (!confirmAction) return;
-    setBusyModal(true);
-    try {
-      switch (confirmAction.type) {
-        case 'archive':
-          await activityService.softDelete(confirmAction.id);
-          showToast('Actividad archivada');
-          break;
-        case 'restore':
-          await activityService.restore(confirmAction.id);
-          showToast('Actividad restaurada');
-          break;
-        case 'delete':
-          await activityService.remove(confirmAction.id);
-          showToast('Actividad eliminada definitivamente');
-          break;
-        case 'bulk-archive':
-          await activityService.bulkSoftDelete(confirmAction.ids);
-          showToast(`${confirmAction.ids.length} actividades archivadas`);
-          clear();
-          break;
-        case 'bulk-delete':
-          await activityService.bulkRemove(confirmAction.ids);
-          showToast(`${confirmAction.ids.length} actividades eliminadas`);
-          clear();
-          break;
-      }
-      setConfirmAction(null);
-      reload();
-    } catch (err) {
-      showToast(errorMessage(err));
-    } finally {
-      setBusyModal(false);
-    }
-  };
-
-  const getModalConfig = (action: ConfirmAction | null) => {
-    if (!action) return { title: '', message: '', confirmText: 'Confirmar' };
-    switch (action.type) {
-      case 'archive':
-        return {
-          title: 'Archivar actividad',
-          message: `¿Seguro que quieres archivar "${action.title}"?`,
-          confirmText: 'Archivar',
-        };
-      case 'restore':
-        return {
-          title: 'Restaurar actividad',
-          message: `¿Quieres volver a activar "${action.title}"?`,
-          confirmText: 'Restaurar',
-        };
-      case 'delete':
-        return {
-          title: 'Eliminar actividad',
-          message: `¿Eliminar definitivamente "${action.title}"? Esta acción no se puede deshacer.`,
-          confirmText: 'Eliminar',
-        };
-      case 'bulk-archive':
-        return {
-          title: 'Archivar seleccionadas',
-          message: `¿Seguro que quieres archivar ${action.ids.length} actividades?`,
-          confirmText: 'Archivar lote',
-        };
-      case 'bulk-delete':
-        return {
-          title: 'Eliminar seleccionadas',
-          message: `¿Eliminar definitivamente ${action.ids.length} actividades? Esta acción no se puede deshacer.`,
-          confirmText: 'Eliminar lote',
-        };
-    }
-  };
-
-  const allCurrentIds = activities.map((a) => a._id);
-  const allSelected =
-    allCurrentIds.length > 0 && allCurrentIds.every((id) => selected.has(id));
-  const selectedIds = Array.from(selected);
-  const modalConfig = getModalConfig(confirmAction);
 
   return (
     <section className="kp-page">
@@ -285,6 +194,9 @@ export function ActivitiesList() {
       )}
 
       {loading && <p className="muted">Cargando…</p>}
+      </div>
+
+      {loading && <p>Cargando…</p>}
       {error && <p role="alert">{error}</p>}
 
       {!loading && !error && activities.length === 0 && (
@@ -310,6 +222,13 @@ export function ActivitiesList() {
               const isFull = enrolledCount >= maxCount || a.status === 'FULL';
               const isUnavailable = isFull || a.status === 'COMPLETED' || a.status === 'CANCELLED';
               const isLeisure = a.category.toUpperCase() === 'LEISURE';
+const isClosedStatus = a.status === 'COMPLETED' || a.status === 'CANCELLED';
+const isUnavailable = isFull || isClosedStatus;
+const isLastSpots =
+  a.status === 'OPEN' &&
+  !isFull &&
+  maxCount > 0 &&
+  maxCount - enrolledCount <= 3;
 
               return (
                 <article
@@ -343,6 +262,12 @@ export function ActivitiesList() {
                       <span className="kp-price-pill">
                         {a.pricing?.price > 0 ? `${a.pricing.price} €` : 'Gratis'}
                       </span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
+                    <div>
+                      <h2 style={{ margin: '0 0 0.25rem 0' }}>{a.title}</h2>
+                      <small style={{ color: 'var(--muted)' }}>
+                        {a.category} · {a.subcategory} · {a.modality} · Estado: <strong>{a.status}</strong>
+                      </small>
                     </div>
 
                     <h2 className="kp-activity-title" style={{ fontSize: '1.22rem' }}>{a.title}</h2>
@@ -376,6 +301,57 @@ export function ActivitiesList() {
                       <div className="kp-activity-actions">
                         {/* Acción de inscripción (solo rol USER, el backend rechaza ADMIN con 403) */}
                         {user && !isAdmin && !showArchived && (
+                  <div style={{ fontSize: '0.9rem', color: 'var(--muted)', display: 'grid', gap: '0.25rem' }}>
+                    <div>
+                      <strong style={{ color: 'var(--text)' }}>Ubicación:</strong> {a.location?.addressName ?? 'Sin dirección'}
+                    </div>
+                    <div>
+                      <strong style={{ color: 'var(--text)' }}>Horario:</strong>{' '}
+                      {a.schedule?.startTime ? new Date(a.schedule.startTime).toLocaleString() : '—'}
+                      {a.schedule?.endTime ? ` — ${new Date(a.schedule.endTime).toLocaleString()}` : ''}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+  <span>
+    <strong style={{ color: 'var(--text)' }}>Plazas:</strong> {enrolledCount} / {maxCount}
+  </span>
+  {isLastSpots && (
+    <span
+      style={{
+        padding: '0.15rem 0.5rem',
+        backgroundColor: '#fef3c7',
+        color: '#92400e',
+        border: '1px solid #f59e0b',
+        borderRadius: '999px',
+        fontSize: '0.75rem',
+        fontWeight: 600,
+      }}
+    >
+      Últimas plazas
+    </span>
+  )}
+  {isClosedStatus && (
+    <span
+      style={{
+        padding: '0.15rem 0.5rem',
+        backgroundColor: '#fee2e2',
+        color: '#991b1b',
+        border: '1px solid #ef4444',
+        borderRadius: '999px',
+        fontSize: '0.75rem',
+        fontWeight: 600,
+      }}
+    >
+      Esta actividad ya no está disponible
+    </span>
+  )}
+</div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '1rem' }}>
+                    {/* Acción de inscripción (USER y ADMIN) */}
+                    {user && (
+                      <>
+                        {isJoined ? (
                           <>
                             {isJoined ? (
                               <>
@@ -460,6 +436,19 @@ export function ActivitiesList() {
                         )}
                       </div>
                     </div>
+                          )
+                        )}
+                      </>
+                    )}
+
+                    {/* Denunciar: no en mis propias actividades */}
+                    {user && !isMine && (
+                      <Link
+                        to={`/reports/new?targetType=ACTIVITY&targetId=${a._id}&title=${encodeURIComponent(a.title)}`}
+                      >
+                        <button type="button">Denunciar</button>
+                      </Link>
+                    )}
                   </div>
                 </article>
               );
@@ -469,16 +458,6 @@ export function ActivitiesList() {
           <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </>
       )}
-
-      <ConfirmModal
-        open={Boolean(confirmAction)}
-        title={modalConfig.title}
-        message={modalConfig.message}
-        confirmText={modalConfig.confirmText}
-        busy={busyModal}
-        onConfirm={handleConfirmAction}
-        onCancel={() => !busyModal && setConfirmAction(null)}
-      />
     </section>
   );
 }

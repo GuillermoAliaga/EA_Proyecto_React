@@ -59,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthState = {
     user, loading, login, logout,
     isAdmin: user?.role === 'ADMIN',
-    canPublishActivities: user?.role === 'ADMIN' || user?.role === 'STORE_HOST',
+    canPublishActivities: user?.role === 'STORE_HOST',
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

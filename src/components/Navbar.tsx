@@ -4,7 +4,7 @@ import { ThemeToggle } from './ThemeToggle';
 import './Navbar.css';
 
 export function Navbar() {
-  const { user, isAdmin, canPublishActivities, logout } = useAuth();
+  const { user, canPublishActivities, logout } = useAuth();
   const navigate = useNavigate();
 
   const onLogout = async () => {
@@ -32,17 +32,9 @@ export function Navbar() {
           </>
         )}
 
-        {/* ADMIN y STORE_HOST */}
+        {/* STORE_HOST */}
         {canPublishActivities && (
           <NavLink to="/activities/new" className="nav-link">Nueva actividad</NavLink>
-        )}
-
-        {/* Solo ADMIN */}
-        {isAdmin && (
-          <>
-            <NavLink to="/users" className="nav-link">Usuarios</NavLink>
-            <NavLink to="/reports" end className="nav-link">Reportes</NavLink>
-          </>
         )}
       </nav>
 

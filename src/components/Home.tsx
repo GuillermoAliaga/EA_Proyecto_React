@@ -146,6 +146,9 @@ export function Home() {
             <Link to="/activities" className="button">
               Explorar actividades
             </Link>
+            <Link to="/my-activities" className="button secondary">
+              Mis actividades
+            </Link>
             <Link to="/chat" className="button secondary">
               Abrir chat
             </Link>
@@ -180,19 +183,26 @@ export function Home() {
             </div>
           </div>
 
-          <div
+          <Link
+            to="/my-activities"
             style={{
+              display: 'block',
+              textDecoration: 'none',
+              color: 'inherit',
               padding: '0.9rem 1rem',
               borderRadius: '8px',
               border: '1px solid var(--border)',
               backgroundColor: 'var(--surface-alt)',
             }}
           >
-            <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>Tus inscripciones</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', color: 'var(--muted)' }}>
+              <span>Mis actividades</span>
+              <span style={{ color: 'var(--primary)', fontWeight: 600 }}>Ver →</span>
+            </div>
             <div style={{ fontSize: '1.5rem', fontWeight: 700, marginTop: '0.2rem' }}>
               {loading ? '—' : myJoinedActivities.length}
             </div>
-          </div>
+          </Link>
 
           <div
             style={{

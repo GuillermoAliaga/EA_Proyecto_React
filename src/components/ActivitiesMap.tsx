@@ -53,7 +53,6 @@ function FitMapBounds({ points }: { points: [number, number][] }) {
 interface ActivitiesMapProps {
     activities: Activity[];
     currentUserId?: string;
-    isAdmin: boolean;
     enrollingId: string | null;
     onEnroll: (id: string) => void;
     onUnenroll: (id: string) => void;
@@ -62,7 +61,6 @@ interface ActivitiesMapProps {
 export function ActivitiesMap({
     activities,
     currentUserId,
-    isAdmin,
     enrollingId,
     onEnroll,
     onUnenroll,
@@ -100,7 +98,6 @@ export function ActivitiesMap({
           );
           const canEnroll =
             Boolean(currentUserId) &&
-            !isAdmin &&
             !isJoined &&
             a.status === 'OPEN' &&
             enrolledCount < maxCount;

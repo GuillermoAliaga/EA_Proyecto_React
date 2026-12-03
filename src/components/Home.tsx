@@ -15,7 +15,7 @@ const SUBCATEGORY_LABELS: Record<string, string> = {
 };
 
 export function Home() {
-  const { user, isAdmin, canPublishActivities } = useAuth();
+  const { user, canPublishActivities } = useAuth();
   const { showToast } = useToast();
 
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -188,11 +188,9 @@ export function Home() {
               backgroundColor: 'var(--surface-alt)',
             }}
           >
-            <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
-              {isAdmin ? 'Total publicadas' : 'Tus inscripciones'}
-            </div>
+            <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>Tus inscripciones</div>
             <div style={{ fontSize: '1.5rem', fontWeight: 700, marginTop: '0.2rem' }}>
-              {loading ? '—' : isAdmin ? activities.length : myJoinedActivities.length}
+              {loading ? '—' : myJoinedActivities.length}
             </div>
           </div>
 
@@ -209,26 +207,6 @@ export function Home() {
               {loading ? '—' : storeHostedCount}
             </div>
           </div>
-
-          {isAdmin && (
-            <div
-              style={{
-                padding: '0.9rem 1rem',
-                borderRadius: '8px',
-                border: '1px solid var(--border)',
-                backgroundColor: 'var(--surface-alt)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>Gestión rápida</div>
-              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.35rem', fontSize: '0.9rem', fontWeight: 600 }}>
-                <Link to="/users">Usuarios</Link>
-                <Link to="/reports">Reportes</Link>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -274,7 +252,6 @@ export function Home() {
           <ActivitiesMap
             activities={mapActivities}
             currentUserId={user?._id}
-            isAdmin={isAdmin}
             enrollingId={enrollingId}
             onEnroll={handleEnroll}
             onUnenroll={handleUnenroll}
@@ -376,7 +353,7 @@ export function Home() {
                       </div>
                     </div>
 
-                    {user && !isAdmin && (
+                    {user && (
                       <div>
                         {isJoined ? (
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>

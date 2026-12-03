@@ -63,10 +63,10 @@ export function ActivitiesList() {
         }
       })
       .catch((e) => {
-        if (!isAbort(e)) console.error('Error cargando categorías:', e);
+        if (!isAbort(e)) showToast(errorMessage(e));
       });
     return () => controller.abort();
-  }, []);
+  }, [showToast]);
 
   const {
     items: activities,
@@ -331,7 +331,13 @@ export function ActivitiesList() {
               const creatorId = typeof a.creatorId === 'string' ? a.creatorId : a.creatorId?._id;
               const isMine = Boolean(user) && creatorId === user?._id;
               const isFull = enrolledCount >= maxCount || a.status === 'FULL';
-              const isUnavailable = isFull || a.status === 'COMPLETED' || a.status === 'CANCELLED';
+const isClosedStatus = a.status === 'COMPLETED' || a.status === 'CANCELLED';
+const isUnavailable = isFull || isClosedStatus;
+const isLastSpots =
+  a.status === 'OPEN' &&
+  !isFull &&
+  maxCount > 0 &&
+  maxCount - enrolledCount <= 3;
 
               return (
                 <article
@@ -379,9 +385,41 @@ export function ActivitiesList() {
                       {a.schedule?.startTime ? new Date(a.schedule.startTime).toLocaleString() : '—'}
                       {a.schedule?.endTime ? ` — ${new Date(a.schedule.endTime).toLocaleString()}` : ''}
                     </div>
-                    <div>
-                      <strong style={{ color: 'var(--text)' }}>Plazas:</strong> {enrolledCount} / {maxCount}
-                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+  <span>
+    <strong style={{ color: 'var(--text)' }}>Plazas:</strong> {enrolledCount} / {maxCount}
+  </span>
+  {isLastSpots && (
+    <span
+      style={{
+        padding: '0.15rem 0.5rem',
+        backgroundColor: '#fef3c7',
+        color: '#92400e',
+        border: '1px solid #f59e0b',
+        borderRadius: '999px',
+        fontSize: '0.75rem',
+        fontWeight: 600,
+      }}
+    >
+      Últimas plazas
+    </span>
+  )}
+  {isClosedStatus && (
+    <span
+      style={{
+        padding: '0.15rem 0.5rem',
+        backgroundColor: '#fee2e2',
+        color: '#991b1b',
+        border: '1px solid #ef4444',
+        borderRadius: '999px',
+        fontSize: '0.75rem',
+        fontWeight: 600,
+      }}
+    >
+      Esta actividad ya no está disponible
+    </span>
+  )}
+</div>
                   </div>
 
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '1rem' }}>

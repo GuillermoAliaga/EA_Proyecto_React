@@ -31,7 +31,7 @@ export function App() {
             <Route path="/reports/new" element={<ReportForm />} />
           </Route>
 
-          <Route element={<ProtectedRoute roles={['ADMIN', 'STORE_HOST']} />}>
+          <Route element={<ProtectedRoute roles={['STORE_HOST']} />}>
             <Route path="/activities/new" element={<ActivityForm />} />
           </Route>
 

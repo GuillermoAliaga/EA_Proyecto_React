@@ -195,6 +195,7 @@ describe('ProtectedRoute', () => {
       isAdmin: false,
       canPublishActivities: false,
       login: vi.fn(),
+      loginWithGoogle: vi.fn(),
       logout: vi.fn(),
     });
 

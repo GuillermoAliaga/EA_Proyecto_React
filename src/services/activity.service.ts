@@ -1,6 +1,7 @@
 import { request } from './http';
 import { toQueryString } from '../models';
 import type { Activity, ActivityInput, ListParams, PaginatedResponse } from '../models';
+import type { ChatMessage } from './socket.service';
 
 export const activityService = {
   getAll: (params: ListParams = {}, signal?: AbortSignal) =>
@@ -20,6 +21,12 @@ export const activityService = {
 
   unenroll: (id: string) =>
     request<Activity>(`/activities/${id}/participants`, { method: 'DELETE' }),
+
+  inviteFriend: (id: string, friendId: string) =>
+    request<{ message: ChatMessage }>(`/activities/${id}/invite`, {
+      method: 'POST',
+      body: JSON.stringify({ friendId }),
+    }),
 
   softDelete: (id: string) =>
     request<void>(`/activities/${id}/soft-delete`, { method: 'PATCH' }),

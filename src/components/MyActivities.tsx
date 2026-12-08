@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useMyActivities } from '../hooks/useMyActivities';
 import { activityService } from '../services/activity.service';
+import { ConfirmModal } from './ConfirmModal';
 import { errorMessage } from '../utils/api-error';
 
 export function MyActivities() {
@@ -11,12 +12,35 @@ export function MyActivities() {
   const { showToast } = useToast();
   const { activities, loading, error, reload } = useMyActivities();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingStatusAction, setPendingStatusAction] = useState<{
+    id: string;
+    title: string;
+    nextStatus: 'COMPLETED' | 'CANCELLED';
+  } | null>(null);
 
   const handleUnenroll = async (id: string) => {
     setBusyId(id);
     try {
       await activityService.unenroll(id);
       showToast('Has cancelado tu inscripción');
+      reload();
+    } catch (err) {
+      showToast(errorMessage(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const confirmStatusChange = async () => {
+    if (!pendingStatusAction) return;
+    const { id, nextStatus } = pendingStatusAction;
+    const label = nextStatus === 'COMPLETED' ? 'completada' : 'cancelada';
+
+    setBusyId(id);
+    try {
+      await activityService.update(id, { status: nextStatus });
+      showToast(`Actividad marcada como ${label}`);
+      setPendingStatusAction(null);
       reload();
     } catch (err) {
       showToast(errorMessage(err));
@@ -32,9 +56,14 @@ export function MyActivities() {
           <h1>Mis actividades</h1>
           <small className="kp-section-sub">Actividades creadas o en las que participas</small>
         </div>
-        <Link to="/my-activities/calendar" className="button leisure">
-          Ver en calendario
-        </Link>
+        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <Link to="/activities/new" className="button">
+            + Nueva actividad
+          </Link>
+          <Link to="/my-activities/calendar" className="button leisure">
+            Ver en calendario
+          </Link>
+        </div>
       </div>
 
       {loading && <p className="muted">Cargando tus actividades…</p>}
@@ -45,8 +74,9 @@ export function MyActivities() {
           <p className="muted" style={{ margin: 0 }}>
             Aún no tienes actividades creadas ni inscripciones activas.
           </p>
-          <div>
-            <Link to="/activities" className="button">Explorar actividades</Link>
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <Link to="/activities/new" className="button">Crear actividad</Link>
+            <Link to="/activities" className="button secondary">Explorar actividades</Link>
           </div>
         </div>
       )}
@@ -56,7 +86,9 @@ export function MyActivities() {
           {activities.map((a) => {
             const creatorId = typeof a.creatorId === 'string' ? a.creatorId : a.creatorId?._id;
             const isCreator = user?._id === creatorId;
-            const canUnenroll = !isCreator && a.status !== 'COMPLETED' && a.status !== 'CANCELLED';
+            const isClosedStatus = a.status === 'COMPLETED' || a.status === 'CANCELLED';
+            const canManageMine = isCreator && !isClosedStatus;
+            const canUnenroll = !isCreator && !isClosedStatus;
             const isLeisure = a.category.toUpperCase() === 'LEISURE';
 
             return (
@@ -98,16 +130,51 @@ export function MyActivities() {
                     </div>
                   </div>
 
-                  {canUnenroll && (
+                  {(canManageMine || canUnenroll) && (
                     <div className="kp-activity-footer">
-                      <button
-                        type="button"
-                        className="danger kp-btn-sm"
-                        disabled={busyId === a._id}
-                        onClick={() => handleUnenroll(a._id)}
-                      >
-                        {busyId === a._id ? 'Saliendo…' : 'Desapuntarme'}
-                      </button>
+                      <div className="kp-activity-actions">
+                        {canManageMine && (
+                          <>
+                            <Link
+                              to={`/activities/${a._id}/edit`}
+                              className="button secondary kp-btn-sm"
+                            >
+                              Editar
+                            </Link>
+                            <button
+                              type="button"
+                              className="kp-btn-sm"
+                              disabled={busyId === a._id}
+                              onClick={() =>
+                                setPendingStatusAction({ id: a._id, title: a.title, nextStatus: 'COMPLETED' })
+                              }
+                            >
+                              Completar
+                            </button>
+                            <button
+                              type="button"
+                              className="danger kp-btn-sm"
+                              disabled={busyId === a._id}
+                              onClick={() =>
+                                setPendingStatusAction({ id: a._id, title: a.title, nextStatus: 'CANCELLED' })
+                              }
+                            >
+                              Cancelar
+                            </button>
+                          </>
+                        )}
+
+                        {canUnenroll && (
+                          <button
+                            type="button"
+                            className="danger kp-btn-sm"
+                            disabled={busyId === a._id}
+                            onClick={() => handleUnenroll(a._id)}
+                          >
+                            {busyId === a._id ? 'Saliendo…' : 'Desapuntarme'}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -116,6 +183,27 @@ export function MyActivities() {
           })}
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(pendingStatusAction)}
+        title={
+          pendingStatusAction?.nextStatus === 'COMPLETED'
+            ? 'Marcar actividad como completada'
+            : 'Cancelar actividad'
+        }
+        message={
+          pendingStatusAction?.nextStatus === 'COMPLETED'
+            ? `¿Confirmas que "${pendingStatusAction?.title}" ha finalizado? Se cerrarán las inscripciones.`
+            : `¿Seguro que quieres cancelar "${pendingStatusAction?.title}"? Los participantes inscritos dejarán de verla como activa.`
+        }
+        confirmText={
+          pendingStatusAction?.nextStatus === 'COMPLETED' ? 'Sí, completar' : 'Sí, cancelar actividad'
+        }
+        cancelText="Volver"
+        busy={Boolean(busyId)}
+        onConfirm={confirmStatusChange}
+        onCancel={() => !busyId && setPendingStatusAction(null)}
+      />
     </section>
   );
 }

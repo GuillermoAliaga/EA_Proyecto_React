@@ -8,6 +8,7 @@ import { useToast } from '../context/ToastContext';
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { useListControls } from '../hooks/useListControls';
 import { Pagination } from './Pagination';
+import { ConfirmModal } from './ConfirmModal';
 import { ACTIVITY_STATUSES, CATEGORIES, type Activity } from '../models';
 import { errorMessage, isAbort } from '../utils/api-error';
 
@@ -28,6 +29,12 @@ export function ActivitiesList() {
     CATEGORIES.map((slug) => ({ name: slug, slug, subcategories: [] })),
   );
   const [enrollingId, setEnrollingId] = useState<string | null>(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const [pendingStatusAction, setPendingStatusAction] = useState<{
+    id: string;
+    title: string;
+    nextStatus: 'COMPLETED' | 'CANCELLED';
+  } | null>(null);
   const [friends, setFriends] = useState<ChatUser[]>([]);
   const [inviteActivityId, setInviteActivityId] = useState<string | null>(null);
   const [invitingFriendId, setInvitingFriendId] = useState<string | null>(null);
@@ -112,6 +119,24 @@ export function ActivitiesList() {
     }
   };
 
+  const confirmStatusChange = async () => {
+    if (!pendingStatusAction) return;
+    const { id, nextStatus } = pendingStatusAction;
+    const label = nextStatus === 'COMPLETED' ? 'finalizada' : 'cancelada';
+
+    setUpdatingStatusId(id);
+    try {
+      await activityService.update(id, { status: nextStatus });
+      showToast(`Actividad marcada como ${label}`);
+      setPendingStatusAction(null);
+      reload();
+    } catch (err) {
+      showToast(errorMessage(err));
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  };
+
   const handleInviteFriend = async (activityId: string, activityTitle: string, friend: ChatUser) => {
     setInvitingFriendId(friend._id);
     try {
@@ -132,13 +157,13 @@ export function ActivitiesList() {
           <h1>{isStoreHost ? 'Catálogo de actividades' : 'Actividades'}</h1>
           <small className="kp-section-sub">
             {onlyMine
-              ? `${isStoreHost ? 'Mis eventos mostrados' : 'Organizadas por mí'}: ${displayedTotal}`
+              ? `${isStoreHost ? 'Mis actividades mostradas' : 'Organizadas por mí'}: ${displayedTotal}`
               : `Total disponibles: ${displayedTotal}`}
           </small>
         </div>
         {canPublishActivities && (
           <Link to="/activities/new" className={`button ${isStoreHost ? 'leisure' : ''}`}>
-            {isStoreHost ? '+ Nuevo evento' : '+ Nueva actividad'}
+            + Nueva actividad
           </Link>
         )}
       </div>
@@ -200,7 +225,7 @@ export function ActivitiesList() {
                 setPage(1);
               }}
             >
-              {isStoreHost ? 'Mis eventos' : 'Organizadas por mí'}
+              {isStoreHost ? 'Mis actividades' : 'Organizadas por mí'}
             </button>
           </div>
         )}
@@ -213,9 +238,7 @@ export function ActivitiesList() {
         <div className="kp-panel">
           <p className="muted" style={{ margin: 0 }}>
             {onlyMine
-              ? isStoreHost
-                ? 'No tienes eventos propios que coincidan con estos filtros.'
-                : 'No tienes actividades organizadas por ti que coincidan con estos filtros.'
+              ? 'No tienes actividades propias que coincidan con estos filtros.'
               : 'No hay actividades disponibles.'}
           </p>
         </div>
@@ -245,10 +268,12 @@ export function ActivitiesList() {
                 maxCount - enrolledCount <= 3;
               const isLeisure = a.category.toUpperCase() === 'LEISURE';
 
-              const canShowEnrollBlock = Boolean(user) && !isStoreHost;
+              const canManageMine = isMine && !isClosedStatus;
+              const canShowEnrollBlock = Boolean(user) && !isStoreHost && !isMine;
               const canShowInviteButton = Boolean(user) && !isFull && !isClosedStatus && a.status === 'OPEN';
               const canShowReportButton = Boolean(user) && !isMine;
               const hasFooterActions =
+                canManageMine ||
                 (canShowEnrollBlock && (isJoined || (!isUnavailable && a.status === 'OPEN'))) ||
                 canShowInviteButton ||canShowReportButton;
 
@@ -269,7 +294,7 @@ export function ActivitiesList() {
                         </span>
                         {isMine && (
                           <span className="kp-badge kp-badge--leisure">
-                            {isStoreHost ? 'Tu evento' : 'Organizada por ti'}
+                            Organizada por ti
                           </span>
                         )}
                       </div>
@@ -319,7 +344,39 @@ export function ActivitiesList() {
                     {hasFooterActions && (
                       <div className="kp-activity-footer">
                         <div className="kp-activity-actions">
-                          {/* Acción de inscripción (solo jugadores: USER y ADMIN) */}
+                          {/* Gestión del creador (Editar / Finalizar / Cancelar) */}
+                          {canManageMine && (
+                            <>
+                              <Link
+                                to={`/activities/${a._id}/edit`}
+                                className="button secondary kp-btn-sm"
+                              >
+                                Editar
+                              </Link>
+                              <button
+                                type="button"
+                                className="kp-btn-sm"
+                                disabled={updatingStatusId === a._id}
+                                onClick={() =>
+                                  setPendingStatusAction({ id: a._id, title: a.title, nextStatus: 'COMPLETED' })
+                                }
+                              >
+                                Finalizar
+                              </button>
+                              <button
+                                type="button"
+                                className="danger kp-btn-sm"
+                                disabled={updatingStatusId === a._id}
+                                onClick={() =>
+                                  setPendingStatusAction({ id: a._id, title: a.title, nextStatus: 'CANCELLED' })
+                                }
+                              >
+                                Cancelar
+                              </button>
+                            </>
+                          )}
+
+                          {/* Acción de inscripción (solo jugadores que no son el creador) */}
                           {canShowEnrollBlock && (
                             <>
                               {isJoined ? (
@@ -420,6 +477,27 @@ export function ActivitiesList() {
           )}
         </>
       )}
+
+      <ConfirmModal
+        open={Boolean(pendingStatusAction)}
+        title={
+          pendingStatusAction?.nextStatus === 'COMPLETED'
+            ? 'Finalizar actividad'
+            : 'Cancelar actividad'
+        }
+        message={
+          pendingStatusAction?.nextStatus === 'COMPLETED'
+            ? `¿Confirmas que "${pendingStatusAction?.title}" ha finalizado? Se cerrarán las inscripciones.`
+            : `¿Seguro que quieres cancelar "${pendingStatusAction?.title}"? Los participantes inscritos dejarán de verla como activa.`
+        }
+        confirmText={
+          pendingStatusAction?.nextStatus === 'COMPLETED' ? 'Sí, finalizar' : 'Sí, cancelar actividad'
+        }
+        cancelText="Volver"
+        busy={Boolean(updatingStatusId)}
+        onConfirm={confirmStatusChange}
+        onCancel={() => !updatingStatusId && setPendingStatusAction(null)}
+      />
     </section>
   );
 }

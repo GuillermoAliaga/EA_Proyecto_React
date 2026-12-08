@@ -137,7 +137,6 @@ export function ActivitiesList() {
     }
   };
 
-  const displayedTotal = onlyMine ? visibleActivities.length : totalDocs;
   const handleInviteFriend = async (activityId: string, activityTitle: string, friend: ChatUser) => {
     setInvitingFriendId(friend._id);
     try {

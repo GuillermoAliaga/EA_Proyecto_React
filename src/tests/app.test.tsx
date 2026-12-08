@@ -137,6 +137,7 @@ describe('ProtectedRoute', () => {
       isAdmin: false,
       canPublishActivities: false,
       login: vi.fn(),
+      loginWithGoogle: vi.fn(),
       logout: vi.fn(),
     });
 
@@ -157,6 +158,7 @@ describe('ProtectedRoute', () => {
       isAdmin: false,
       canPublishActivities: false,
       login: vi.fn(),
+      loginWithGoogle: vi.fn(),
       logout: vi.fn(),
     });
 
@@ -177,6 +179,7 @@ describe('ProtectedRoute', () => {
       isAdmin: true,
       canPublishActivities: true,
       login: vi.fn(),
+      loginWithGoogle: vi.fn(),
       logout: vi.fn(),
     });
 

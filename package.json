@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@nanostores/react": "^2.0.1",
+    "@react-oauth/google": "^0.13.5",
     "leaflet": "^1.9.4",
     "nanostores": "^1.5.5",
     "react": "^19.2.8",

@@ -1034,6 +1034,43 @@ select[multiple] {
   margin: 0;
 }
 
+.kp-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.kp-auth-divider::before,
+.kp-auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.kp-google-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.kp-google-wrap.is-disabled {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.kp-google-placeholder {
+  width: 100%;
+  font-size: 0.82rem;
+  white-space: normal;
+}
+
 form {
   display: grid;
   gap: 1.1rem;

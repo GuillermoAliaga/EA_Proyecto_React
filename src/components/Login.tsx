@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useForm } from '../hooks/useForm';
 import { Field } from '../components/Field';
+import { GoogleAuthButton } from '../components/GoogleAuthButton';
 import { errorMessage } from '../utils/api-error';
 
 const INITIAL = { email: '', password: '' };
@@ -25,7 +26,7 @@ function safeRedirect(from: unknown): string {
 }
 
 export function Login() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -49,6 +50,19 @@ export function Login() {
     setSubmitError(null);
     try {
       await login(values.email.trim(), values.password);
+      navigate(from, { replace: true });
+    } catch (err) {
+      setSubmitError(errorMessage(err));
+      setSaving(false);
+    }
+  };
+
+  const onGoogleCredential = async (credential: string) => {
+    if (saving) return;
+    setSaving(true);
+    setSubmitError(null);
+    try {
+      await loginWithGoogle(credential);
       navigate(from, { replace: true });
     } catch (err) {
       setSubmitError(errorMessage(err));
@@ -92,6 +106,17 @@ export function Login() {
         <button type="submit" disabled={saving} style={{ width: '100%' }}>
           {saving ? 'Entrando…' : 'Entrar'}
         </button>
+
+        <div className="kp-auth-divider" role="separator" aria-label="o continúa con">
+          <span>o continúa con</span>
+        </div>
+
+        <GoogleAuthButton
+          mode="signin"
+          disabled={saving}
+          onCredential={onGoogleCredential}
+          onError={(msg) => setSubmitError(msg)}
+        />
       </form>
 
       <p className="kp-auth-footer">

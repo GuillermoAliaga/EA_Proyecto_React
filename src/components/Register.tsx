@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { ChangeEvent, SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/auth.service';
 import { useForm } from '../hooks/useForm';
 import { Field } from './Field';
+import { GoogleAuthButton } from './GoogleAuthButton';
 import { errorMessage } from '../utils/api-error';
 
 const INITIAL = { name: '', email: '', password: '', confirmPassword: '' };
@@ -23,6 +25,7 @@ function validate(v: Values) {
 }
 
 export function Register() {
+  const { loginWithGoogle } = useAuth();
   const navigate = useNavigate();
 
   const { values, isValid, handleChange, handleBlur, touchAll, error } =
@@ -59,6 +62,19 @@ export function Register() {
       });
       // El registro no inicia sesión: se va al login con un aviso
       navigate('/login', { replace: true, state: { registered: true } });
+    } catch (err) {
+      setSubmitError(errorMessage(err));
+      setSaving(false);
+    }
+  };
+
+  const onGoogleCredential = async (credential: string) => {
+    if (saving) return;
+    setSaving(true);
+    setSubmitError(null);
+    try {
+      await loginWithGoogle(credential);
+      navigate('/', { replace: true });
     } catch (err) {
       setSubmitError(errorMessage(err));
       setSaving(false);
@@ -107,6 +123,17 @@ export function Register() {
         <button type="submit" disabled={saving} style={{ width: '100%' }}>
           {saving ? 'Creando cuenta…' : 'Registrarme'}
         </button>
+
+        <div className="kp-auth-divider" role="separator" aria-label="o regístrate con">
+          <span>o continúa con</span>
+        </div>
+
+        <GoogleAuthButton
+          mode="signup"
+          disabled={saving}
+          onCredential={onGoogleCredential}
+          onError={(msg) => setSubmitError(msg)}
+        />
       </form>
 
       <p className="kp-auth-footer">

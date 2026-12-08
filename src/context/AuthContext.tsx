@@ -8,6 +8,7 @@ interface AuthState {
   isAdmin: boolean;
   canPublishActivities: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: (credential: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -52,12 +53,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   };
 
+  const loginWithGoogle = async (credential: string) => {
+    const data = await request<{ token: string; user: User }>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
+    });
+    setAccessToken(data.token);
+    setUser(data.user);
+  };
+
   const logout = async () => {
     try { await request('/auth/logout', { method: 'POST' }); } finally { clearSession(); }
   };
 
   const value: AuthState = {
-    user, loading, login, logout,
+    user, loading, login, loginWithGoogle, logout,
     isAdmin: user?.role === 'ADMIN',
     canPublishActivities: user?.role === 'STORE_HOST',
   };

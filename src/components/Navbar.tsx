@@ -75,10 +75,9 @@ export function Navbar() {
             </>
           )}
 
-          {/* STORE_HOST */}
           {canPublishActivities && (
             <NavLink to="/activities/new" className="nav-link">
-              {isStoreHost ? '+ Nuevo evento' : '+ Nueva actividad'}
+              + Nueva actividad
             </NavLink>
           )}
         </nav>

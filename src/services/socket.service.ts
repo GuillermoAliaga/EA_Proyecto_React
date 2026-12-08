@@ -2,6 +2,16 @@ import { io, Socket } from 'socket.io-client';
 import { environment } from '../config/environment';
 import { getAccessToken, refreshAccessToken } from './http';
 
+export type ChatMessageType = 'text' | 'activity_invite' | 'friend_joined_activity';
+
+export interface ChatMessageActivity {
+  _id: string;
+  title: string;
+  category?: string;
+  startTime?: string;
+  addressName?: string;
+}
+
 export interface ChatMessage {
   _id: string;
   room: string;
@@ -9,13 +19,27 @@ export interface ChatMessage {
     _id: string;
     name: string;
   };
+  type?: ChatMessageType;
   text: string;
+  activity?: ChatMessageActivity;
   timestamp: string;
+}
+
+export interface FriendSocketUser {
+  _id: string;
+  name: string;
+  avatarUrl?: string;
+  bio?: string;
+  isFriend?: boolean;
+  requestStatus?: 'none' | 'sent' | 'received' | 'friends';
 }
 
 export interface ServerToClientEvents {
   'chat:history': (messages: ChatMessage[]) => void;
   'chat:message': (message: ChatMessage) => void;
+  'inbox:notification': (message: ChatMessage) => void;
+  'friend:request': (user: FriendSocketUser) => void;
+  'friend:accepted': (user: FriendSocketUser) => void;
   'users:online': (userIds: string[]) => void;
   'chat:error': (error: { message: string }) => void;
 }
@@ -31,6 +55,9 @@ export interface SocketHandlers {
   onConnectError?: (error: Error) => void;
   onHistory?: (messages: ChatMessage[]) => void;
   onMessage?: (message: ChatMessage) => void;
+  onInboxNotification?: (message: ChatMessage) => void;
+  onFriendRequest?: (user: FriendSocketUser) => void;
+  onFriendAccepted?: (user: FriendSocketUser) => void;
   onUsersOnline?: (userIds: string[]) => void;
   onChatError?: (error: { message: string }) => void;
 }
@@ -115,6 +142,9 @@ class SocketService {
     if (handlers.onConnectError) socket.on('connect_error', handlers.onConnectError);
     if (handlers.onHistory) socket.on('chat:history', handlers.onHistory);
     if (handlers.onMessage) socket.on('chat:message', handlers.onMessage);
+    if (handlers.onInboxNotification) socket.on('inbox:notification', handlers.onInboxNotification);
+    if (handlers.onFriendRequest) socket.on('friend:request', handlers.onFriendRequest);
+    if (handlers.onFriendAccepted) socket.on('friend:accepted', handlers.onFriendAccepted);
     if (handlers.onUsersOnline) socket.on('users:online', handlers.onUsersOnline);
     if (handlers.onChatError) socket.on('chat:error', handlers.onChatError);
 
@@ -124,6 +154,9 @@ class SocketService {
       if (handlers.onConnectError) socket.off('connect_error', handlers.onConnectError);
       if (handlers.onHistory) socket.off('chat:history', handlers.onHistory);
       if (handlers.onMessage) socket.off('chat:message', handlers.onMessage);
+      if (handlers.onInboxNotification) socket.off('inbox:notification', handlers.onInboxNotification);
+      if (handlers.onFriendRequest) socket.off('friend:request', handlers.onFriendRequest);
+      if (handlers.onFriendAccepted) socket.off('friend:accepted', handlers.onFriendAccepted);
       if (handlers.onUsersOnline) socket.off('users:online', handlers.onUsersOnline);
       if (handlers.onChatError) socket.off('chat:error', handlers.onChatError);
     };

@@ -1397,6 +1397,79 @@ td.actions {
   gap: 0.5rem;
 }
 
+.kp-activity-invite-card {
+  margin-top: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.kp-activity-invite-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.kp-activity-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.2rem;
+}
+
+.kp-friend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kp-friend-row > .kp-chat-room-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.kp-user-card-mini {
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.kp-invite-picker {
+  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.kp-invite-btn--enrolled {
+  background: var(--tertiary-light);
+  border: 1px solid var(--tertiary-border);
+  color: var(--tertiary);
+  font-weight: 700;
+}
+
+.kp-invite-btn--enrolled:hover:not(:disabled) {
+  background: var(--tertiary);
+  color: #0b1220;
+}
+
 /* ==========================================================================
    Paginación, Modales y Toasts
    ========================================================================== */

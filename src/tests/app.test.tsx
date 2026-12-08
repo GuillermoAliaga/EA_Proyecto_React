@@ -184,4 +184,28 @@ describe('ProtectedRoute', () => {
 
     expect(screen.getByText('Panel Privado')).toBeTruthy();
   });
+
+  it('redirige "/chat" a "/login" cuando el usuario no está autenticado', () => {
+    mockedUseAuth.mockReturnValue({
+      user: null,
+      loading: false,
+      isAdmin: false,
+      canPublishActivities: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/chat']}>
+        <Routes>
+          <Route path="/login" element={<div>Página Login</div>} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/chat" element={<div>Vista Chat</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Página Login')).toBeTruthy();
+  });
 });

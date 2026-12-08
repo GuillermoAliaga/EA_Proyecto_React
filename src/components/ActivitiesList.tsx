@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { activityService } from '../services/activity.service';
 import { categoryService, type CategoryItem } from '../services/category.service';
+import { userService, type ChatUser } from '../services/user.service';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { usePaginatedList } from '../hooks/usePaginatedList';
@@ -24,6 +25,19 @@ export function ActivitiesList() {
     CATEGORIES.map((slug) => ({ name: slug, slug, subcategories: [] })),
   );
   const [enrollingId, setEnrollingId] = useState<string | null>(null);
+  const [friends, setFriends] = useState<ChatUser[]>([]);
+  const [inviteActivityId, setInviteActivityId] = useState<string | null>(null);
+  const [invitingFriendId, setInvitingFriendId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    const controller = new AbortController();
+    userService
+      .getFriends(controller.signal)
+      .then((res) => setFriends(res.friends))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [user]);
 
   // Cargar catálogo dinámico de categorías normalizado en mayúsculas
   useEffect(() => {
@@ -82,6 +96,19 @@ export function ActivitiesList() {
       showToast(errorMessage(err));
     } finally {
       setEnrollingId(null);
+    }
+  };
+
+  const handleInviteFriend = async (activityId: string, activityTitle: string, friend: ChatUser) => {
+    setInvitingFriendId(friend._id);
+    try {
+      await activityService.inviteFriend(activityId, friend._id);
+      showToast(`Invitación a ${activityTitle} enviada a ${friend.name}`);
+      setInviteActivityId(null);
+    } catch (err) {
+      showToast(errorMessage(err));
+    } finally {
+      setInvitingFriendId(null);
     }
   };
 
@@ -268,6 +295,19 @@ export function ActivitiesList() {
                           </>
                         )}
 
+                        {/* Invitar amigo si hay plazas disponibles */}
+                        {user && !isFull && !isClosedStatus && a.status === 'OPEN' && (
+                          <button
+                            type="button"
+                            className="secondary kp-btn-sm"
+                            onClick={() =>
+                              setInviteActivityId((prev) => (prev === a._id ? null : a._id))
+                            }
+                          >
+                            Invitar amigo
+                          </button>
+                        )}
+
                         {/* Denunciar: no en mis propias actividades */}
                         {user && !isMine && (
                           <Link
@@ -280,6 +320,34 @@ export function ActivitiesList() {
                         )}
                       </div>
                     </div>
+
+                    {inviteActivityId === a._id && (
+                      <div className="kp-user-card-mini">
+                        <strong style={{ fontSize: '0.84rem' }}>
+                          Invitar a un amigo a {a.title}
+                        </strong>
+                        {friends.length === 0 ? (
+                          <span className="muted" style={{ fontSize: '0.82rem' }}>
+                            No tienes amigos añadidos.{' '}
+                            <Link to="/chat">Añade amigos en Chat</Link>
+                          </span>
+                        ) : (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                            {friends.map((friend) => (
+                              <button
+                                key={friend._id}
+                                type="button"
+                                className="kp-btn-sm"
+                                disabled={invitingFriendId === friend._id}
+                                onClick={() => handleInviteFriend(a._id, a.title, friend)}
+                              >
+                                {invitingFriendId === friend._id ? 'Enviando…' : friend.name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </article>
               );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { activityService } from '../services/activity.service';
 import { categoryService, type CategoryItem } from '../services/category.service';
@@ -17,8 +17,11 @@ export function ActivitiesList() {
   const { showToast } = useToast();
   const { search, page, setSearch, setPage } = useListControls();
 
+  const isStoreHost = user?.role === 'STORE_HOST';
+
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
+  const [onlyMine, setOnlyMine] = useState(false);
 
   const [categoriesList, setCategoriesList] = useState<CategoryItem[]>(() =>
     CATEGORIES.map((slug) => ({ name: slug, slug, subcategories: [] })),
@@ -51,13 +54,21 @@ export function ActivitiesList() {
     error,
     reload,
   } = usePaginatedList<Activity>(activityService.getAll, {
-    page,
-    limit: PAGE_SIZE,
+    page: onlyMine ? 1 : page,
+    limit: onlyMine ? 100 : PAGE_SIZE,
     search,
     category: category ? category.toUpperCase() : '',
     status,
     showDeleted: false,
   });
+
+  const visibleActivities = useMemo(() => {
+    if (!onlyMine || !user) return activities;
+    return activities.filter((a) => {
+      const creatorId = typeof a.creatorId === 'string' ? a.creatorId : a.creatorId?._id;
+      return creatorId === user._id;
+    });
+  }, [activities, onlyMine, user]);
 
   const handleEnroll = async (id: string) => {
     setEnrollingId(id);
@@ -85,16 +96,22 @@ export function ActivitiesList() {
     }
   };
 
+  const displayedTotal = onlyMine ? visibleActivities.length : totalDocs;
+
   return (
     <section className="kp-page">
       <div className="kp-page-header">
         <div>
-          <h1>Actividades</h1>
-          <small className="kp-section-sub">Total disponibles: {totalDocs}</small>
+          <h1>{isStoreHost ? 'Catálogo de actividades' : 'Actividades'}</h1>
+          <small className="kp-section-sub">
+            {onlyMine
+              ? `${isStoreHost ? 'Mis eventos mostrados' : 'Organizadas por mí'}: ${displayedTotal}`
+              : `Total disponibles: ${displayedTotal}`}
+          </small>
         </div>
         {canPublishActivities && (
-          <Link to="/activities/new" className="button">
-            + Nueva actividad
+          <Link to="/activities/new" className={`button ${isStoreHost ? 'leisure' : ''}`}>
+            {isStoreHost ? '+ Nuevo evento' : '+ Nueva actividad'}
           </Link>
         )}
       </div>
@@ -135,21 +152,52 @@ export function ActivitiesList() {
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
+
+        {user && (
+          <div className="kp-segmented" role="group" aria-label="Filtrar por autoría">
+            <button
+              type="button"
+              className={!onlyMine ? 'active' : ''}
+              onClick={() => {
+                setOnlyMine(false);
+                setPage(1);
+              }}
+            >
+              Todas
+            </button>
+            <button
+              type="button"
+              className={onlyMine ? 'active seg-leisure' : ''}
+              onClick={() => {
+                setOnlyMine(true);
+                setPage(1);
+              }}
+            >
+              {isStoreHost ? 'Mis eventos' : 'Organizadas por mí'}
+            </button>
+          </div>
+        )}
       </div>
 
       {loading && <p className="muted">Cargando…</p>}
       {error && <p role="alert">{error}</p>}
 
-      {!loading && !error && activities.length === 0 && (
+      {!loading && !error && visibleActivities.length === 0 && (
         <div className="kp-panel">
-          <p className="muted" style={{ margin: 0 }}>No hay actividades disponibles.</p>
+          <p className="muted" style={{ margin: 0 }}>
+            {onlyMine
+              ? isStoreHost
+                ? 'No tienes eventos propios que coincidan con estos filtros.'
+                : 'No tienes actividades organizadas por ti que coincidan con estos filtros.'
+              : 'No hay actividades disponibles.'}
+          </p>
         </div>
       )}
 
-      {!loading && !error && activities.length > 0 && (
+      {!loading && !error && visibleActivities.length > 0 && (
         <>
           <div className="kp-activities-grid">
-            {activities.map((a) => {
+            {visibleActivities.map((a) => {
               const enrolledCount = a.participants?.length ?? 0;
               const maxCount = a.capacity?.maxParticipants ?? 0;
               const isJoined = Boolean(
@@ -170,6 +218,12 @@ export function ActivitiesList() {
                 maxCount - enrolledCount <= 3;
               const isLeisure = a.category.toUpperCase() === 'LEISURE';
 
+              const canShowEnrollBlock = Boolean(user) && !isStoreHost;
+              const canShowReportButton = Boolean(user) && !isMine;
+              const hasFooterActions =
+                (canShowEnrollBlock && (isJoined || (!isUnavailable && a.status === 'OPEN'))) ||
+                canShowReportButton;
+
               return (
                 <article
                   key={a._id}
@@ -185,6 +239,11 @@ export function ActivitiesList() {
                         <span className={`kp-badge ${a.status === 'OPEN' ? 'kp-badge--mint' : ''}`}>
                           {a.status}
                         </span>
+                        {isMine && (
+                          <span className="kp-badge kp-badge--leisure">
+                            {isStoreHost ? 'Tu evento' : 'Organizada por ti'}
+                          </span>
+                        )}
                       </div>
 
                       <span className="kp-price-pill">
@@ -229,64 +288,68 @@ export function ActivitiesList() {
                       </div>
                     </div>
 
-                    <div className="kp-activity-footer">
-                      <div className="kp-activity-actions">
-                        {/* Acción de inscripción (USER y ADMIN) */}
-                        {user && (
-                          <>
-                            {isJoined ? (
-                              <>
-                                <span className="kp-badge kp-badge--mint">
-                                  <span className="kp-pulse-dot" aria-hidden="true" />
-                                  Inscrito
-                                </span>
+                    {hasFooterActions && (
+                      <div className="kp-activity-footer">
+                        <div className="kp-activity-actions">
+                          {/* Acción de inscripción (solo jugadores: USER y ADMIN) */}
+                          {canShowEnrollBlock && (
+                            <>
+                              {isJoined ? (
+                                <>
+                                  <span className="kp-badge kp-badge--mint">
+                                    <span className="kp-pulse-dot" aria-hidden="true" />
+                                    Inscrito
+                                  </span>
 
-                                {a.status !== 'COMPLETED' && a.status !== 'CANCELLED' && (
+                                  {a.status !== 'COMPLETED' && a.status !== 'CANCELLED' && (
+                                    <button
+                                      type="button"
+                                      className="danger kp-btn-sm"
+                                      disabled={enrollingId === a._id}
+                                      onClick={() => handleUnenroll(a._id)}
+                                    >
+                                      {enrollingId === a._id ? 'Saliendo…' : 'Desapuntarme'}
+                                    </button>
+                                  )}
+                                </>
+                              ) : (
+                                !isUnavailable &&
+                                a.status === 'OPEN' && (
                                   <button
                                     type="button"
-                                    className="danger kp-btn-sm"
+                                    className={`kp-btn-sm ${isLeisure ? 'leisure' : ''}`}
                                     disabled={enrollingId === a._id}
-                                    onClick={() => handleUnenroll(a._id)}
+                                    onClick={() => handleEnroll(a._id)}
                                   >
-                                    {enrollingId === a._id ? 'Saliendo…' : 'Desapuntarme'}
+                                    {enrollingId === a._id ? 'Inscribiendo…' : 'Inscribirme'}
                                   </button>
-                                )}
-                              </>
-                            ) : (
-                              !isUnavailable &&
-                              a.status === 'OPEN' && (
-                                <button
-                                  type="button"
-                                  className={`kp-btn-sm ${isLeisure ? 'leisure' : ''}`}
-                                  disabled={enrollingId === a._id}
-                                  onClick={() => handleEnroll(a._id)}
-                                >
-                                  {enrollingId === a._id ? 'Inscribiendo…' : 'Inscribirme'}
-                                </button>
-                              )
-                            )}
-                          </>
-                        )}
+                                )
+                              )}
+                            </>
+                          )}
 
-                        {/* Denunciar: no en mis propias actividades */}
-                        {user && !isMine && (
-                          <Link
-                            to={`/reports/new?targetType=ACTIVITY&targetId=${a._id}&title=${encodeURIComponent(a.title)}`}
-                            className="button secondary kp-btn-sm"
-                            style={{ marginLeft: 'auto' }}
-                          >
-                            Denunciar
-                          </Link>
-                        )}
+                          {/* Denunciar: no en mis propias actividades */}
+                          {canShowReportButton && (
+                            <Link
+                              to={`/reports/new?targetType=ACTIVITY&targetId=${a._id}&title=${encodeURIComponent(a.title)}`}
+                              className="button secondary kp-btn-sm"
+                              style={{ marginLeft: 'auto' }}
+                            >
+                              Denunciar
+                            </Link>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 </article>
               );
             })}
           </div>
 
-          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+          {!onlyMine && (
+            <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+          )}
         </>
       )}
     </section>

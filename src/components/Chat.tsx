@@ -834,10 +834,10 @@ export function Chat() {
           </div>
 
           <div>
-            <h3>Buscar deportistas</h3>
+            <h3>Amplía tu Huddle</h3>
             <input
               type="search"
-              placeholder="Buscar usuario…"
+              placeholder="Busca un Huddler..."
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
               style={{ width: '100%', marginBottom: '0.5rem' }}

@@ -17,7 +17,7 @@ export function ActivitiesList() {
   const { user, canPublishActivities } = useAuth();
   const { showToast } = useToast();
   const { search, page, setSearch, setPage } = useListControls();
-
+  
   const isStoreHost = user?.role === 'STORE_HOST';
 
   const [category, setCategory] = useState('');
@@ -83,6 +83,8 @@ export function ActivitiesList() {
       return creatorId === user._id;
     });
   }, [activities, onlyMine, user]);
+
+   const displayedTotal = onlyMine ? visibleActivities.length : totalDocs;
 
   const handleEnroll = async (id: string) => {
     setEnrollingId(id);
@@ -244,10 +246,11 @@ export function ActivitiesList() {
               const isLeisure = a.category.toUpperCase() === 'LEISURE';
 
               const canShowEnrollBlock = Boolean(user) && !isStoreHost;
+              const canShowInviteButton = Boolean(user) && !isFull && !isClosedStatus && a.status === 'OPEN';
               const canShowReportButton = Boolean(user) && !isMine;
               const hasFooterActions =
                 (canShowEnrollBlock && (isJoined || (!isUnavailable && a.status === 'OPEN'))) ||
-                canShowReportButton;
+                canShowInviteButton ||canShowReportButton;
 
               return (
                 <article
@@ -354,7 +357,7 @@ export function ActivitiesList() {
                           )}
 
                         {/* Invitar amigo si hay plazas disponibles */}
-                        {user && !isFull && !isClosedStatus && a.status === 'OPEN' && (
+                        {canShowInviteButton && (
                           <button
                             type="button"
                             className="secondary kp-btn-sm"
@@ -367,7 +370,7 @@ export function ActivitiesList() {
                         )}
 
                         {/* Denunciar: no en mis propias actividades */}
-                        {user && !isMine && (
+                        {canShowReportButton && (
                           <Link
                             to={`/reports/new?targetType=ACTIVITY&targetId=${a._id}&title=${encodeURIComponent(a.title)}`}
                             className="button secondary kp-btn-sm"
@@ -378,7 +381,7 @@ export function ActivitiesList() {
                         )}
                       </div>
                     </div>
-
+      )}
                     {inviteActivityId === a._id && (
                       <div className="kp-user-card-mini">
                         <strong style={{ fontSize: '0.84rem' }}>

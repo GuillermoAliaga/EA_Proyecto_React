@@ -24,6 +24,8 @@ export function Navbar() {
   const { user, canPublishActivities, logout } = useAuth();
   const navigate = useNavigate();
 
+  const isStoreHost = user?.role === 'STORE_HOST';
+
   const onLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
@@ -55,19 +57,29 @@ export function Navbar() {
             </>
           )}
 
-          {/* Cualquier usuario con sesión */}
+          {/* Usuario con sesión */}
           {user && (
             <>
-              <NavLink to="/" end className="nav-link">Inicio</NavLink>
-              <NavLink to="/activities" end className="nav-link">Actividades</NavLink>
-              <NavLink to="/my-activities" className="nav-link">Mis actividades</NavLink>
+              <NavLink to="/" end className="nav-link">
+                {isStoreHost ? 'Panel Tienda' : 'Inicio'}
+              </NavLink>
+              <NavLink to="/activities" end className="nav-link">
+                {isStoreHost ? 'Catálogo' : 'Actividades'}
+              </NavLink>
+              {!isStoreHost && (
+                <NavLink to="/my-activities" className="nav-link">
+                  Mis actividades
+                </NavLink>
+              )}
               <NavLink to="/chat" className="nav-link">Chat</NavLink>
             </>
           )}
 
           {/* STORE_HOST */}
           {canPublishActivities && (
-            <NavLink to="/activities/new" className="nav-link">+ Nueva actividad</NavLink>
+            <NavLink to="/activities/new" className="nav-link">
+              {isStoreHost ? '+ Nuevo evento' : '+ Nueva actividad'}
+            </NavLink>
           )}
         </nav>
 

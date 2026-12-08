@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMyActivities } from '../hooks/useMyActivities';
+import { useAuth } from '../context/AuthContext';
 import type { Activity } from '../models';
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
 
 function toDateKey(date: Date): string {
   const y = date.getFullYear();
@@ -12,8 +14,36 @@ function toDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-export function MyActivitiesCalendar() {
-  const { activities, loading, error } = useMyActivities();
+interface MyActivitiesCalendarProps {
+  externalActivities?: Activity[];
+  externalLoading?: boolean;
+  externalError?: string | null;
+  title?: string;
+  subtitle?: string;
+  emptyMessage?: string;
+  emptyActionTo?: string;
+  emptyActionLabel?: string;
+  embedded?: boolean;
+}
+
+export function MyActivitiesCalendar({
+  externalActivities,
+  externalLoading = false,
+  externalError = null,
+  title = 'Calendario de mis actividades',
+  subtitle = 'Consulta tus próximas sesiones por fecha',
+  emptyMessage = 'No tienes actividades programadas en tu calendario.',
+  emptyActionTo = '/activities',
+  emptyActionLabel = 'Explorar actividades',
+  embedded = false,
+}: MyActivitiesCalendarProps) {
+  const hookState = useMyActivities();
+  const { user } = useAuth();
+  const isControlled = externalActivities !== undefined;
+  const activities = isControlled ? externalActivities : hookState.activities;
+  const loading = isControlled ? externalLoading : hookState.loading;
+  const error = isControlled ? externalError : hookState.error;
+
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -61,17 +91,19 @@ export function MyActivitiesCalendar() {
 
   const selectedActivities = activitiesByDay.get(selectedDayKey) ?? [];
 
-  return (
-    <section className="kp-page">
-      <div className="kp-page-header">
-        <div>
-          <h1>Calendario de mis actividades</h1>
-          <small className="kp-section-sub">Consulta tus próximas sesiones por fecha</small>
+  const content = (
+    <>
+      {!embedded && (
+        <div className="kp-page-header">
+          <div>
+            <h1>{title}</h1>
+            <small className="kp-section-sub">{subtitle}</small>
+          </div>
+          <Link to="/my-activities" className="button secondary">
+            Ver listado
+          </Link>
         </div>
-        <Link to="/my-activities" className="button secondary">
-          Ver listado
-        </Link>
-      </div>
+      )}
 
       {loading && <p className="muted">Cargando calendario…</p>}
       {error && <p role="alert">{error}</p>}
@@ -79,15 +111,17 @@ export function MyActivitiesCalendar() {
       {!loading && !error && activities.length === 0 && (
         <div className="kp-panel" style={{ display: 'grid', gap: '0.85rem' }}>
           <p className="muted" style={{ margin: 0 }}>
-            No tienes actividades programadas en tu calendario.
+            {emptyMessage}
           </p>
           <div>
-            <Link to="/activities" className="button">Explorar actividades</Link>
+            <Link to={emptyActionTo} className="button">
+              {emptyActionLabel}
+            </Link>
           </div>
         </div>
       )}
 
-      {!loading && !error && (
+      {!loading && !error && activities.length > 0 && (
         <>
           {/* Controles del mes */}
           <div className="kp-cal-nav">
@@ -141,20 +175,56 @@ export function MyActivitiesCalendar() {
               <p className="muted" style={{ margin: 0 }}>No tienes actividades para este día.</p>
             ) : (
               <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '0.5rem' }}>
-                {selectedActivities.map((act) => (
-                  <li key={act._id}>
-                    <strong>{act.title}</strong> ({act.status}) —{' '}
-                    {act.schedule?.startTime
-                      ? new Date(act.schedule.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                      : 'Sin hora'}{' '}
-                    · <span className="muted">{act.location?.addressName ?? 'Sin ubicación'}</span>
-                  </li>
-                ))}
+                {selectedActivities.map((act) => {
+                  const creatorId =
+                    typeof act.creatorId === 'string' ? act.creatorId : act.creatorId?._id;
+                  const isCreator = Boolean(user && creatorId === user._id);
+                  const isParticipant = Boolean(
+                    user &&
+                      act.participants?.some((p) =>
+                        typeof p === 'string' ? p === user._id : p.userId === user._id,
+                      ),
+                  );
+
+                  return (
+                    <li key={act._id}>
+                      <strong>{act.title}</strong> ({act.status}){' '}
+                      {!isControlled && isCreator && (
+                        <span className="kp-badge kp-badge--leisure" style={{ marginLeft: '0.35rem' }}>
+                          Organizada por ti
+                        </span>
+                      )}
+                      {!isControlled && isParticipant && (
+                        <span className="kp-badge kp-badge--mint" style={{ marginLeft: '0.35rem' }}>
+                          Inscrito
+                        </span>
+                      )}
+                      {' — '}
+                      {act.schedule?.startTime
+                        ? new Date(act.schedule.startTime).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : 'Sin hora'}{' '}
+                      · <span className="muted">{act.location?.addressName ?? 'Sin ubicación'}</span>
+                      {' · '}
+                      <span>
+                        {act.participants?.length ?? 0}/{act.capacity?.maxParticipants ?? 0} plazas
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
         </>
       )}
-    </section>
+    </>
   );
+
+  if (embedded) {
+    return <div style={{ display: 'grid', gap: '1rem' }}>{content}</div>;
+  }
+
+  return <section className="kp-page">{content}</section>;
 }

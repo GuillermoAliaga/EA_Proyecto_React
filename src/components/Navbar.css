@@ -207,3 +207,221 @@
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* Centro de notificaciones (campana + desplegable) */
+.nav-notif-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-notif-btn {
+  position: relative;
+  padding: 0.48rem 0.62rem;
+  color: var(--text-variant);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.nav-notif-btn:hover,
+.nav-notif-btn.is-open {
+  background: var(--surface-highest);
+  border-color: var(--border-strong);
+  color: var(--text);
+  transform: none;
+}
+
+.nav-notif-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: var(--primary-glow);
+}
+
+.kp-notif-dropdown {
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  right: 0;
+  width: min(380px, calc(100vw - 2rem));
+  max-height: 440px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+  z-index: 200;
+}
+
+.kp-notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-display);
+}
+
+.kp-notif-mark-all {
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text-variant);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.kp-notif-mark-all:hover:not(:disabled) {
+  background: var(--surface-highest);
+  color: var(--text);
+  transform: none;
+}
+
+.kp-notif-mark-all:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.kp-notif-list {
+  overflow-y: auto;
+  display: grid;
+}
+
+.kp-notif-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: normal;
+}
+
+.kp-notif-item:last-child {
+  border-bottom: none;
+}
+
+.kp-notif-item:hover {
+  background: var(--surface-alt);
+  transform: none;
+}
+
+.kp-notif-item--unread {
+  background: var(--primary-light);
+}
+
+.kp-notif-item--unread:hover {
+  background: var(--surface-alt);
+}
+
+.kp-notif-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 0.92rem;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.kp-notif-icon--warning {
+  background: var(--warning-light);
+  border-color: rgba(252, 211, 77, 0.38);
+}
+
+.kp-notif-icon--danger {
+  background: var(--danger-light);
+  border-color: var(--danger-border);
+}
+
+.kp-notif-icon--leisure {
+  background: var(--secondary-light);
+  border-color: var(--secondary-border);
+}
+
+.kp-notif-icon--mint {
+  background: var(--tertiary-light);
+  border-color: var(--tertiary-border);
+}
+
+.kp-notif-icon--sport {
+  background: var(--primary-light);
+  border-color: var(--primary-border);
+}
+
+.kp-notif-content {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.kp-notif-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kp-notif-title {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.kp-notif-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
+.kp-notif-message {
+  font-size: 0.82rem;
+  color: var(--text-variant);
+  line-height: 1.4;
+}
+
+.kp-notif-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.kp-notif-empty {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.88rem;
+}

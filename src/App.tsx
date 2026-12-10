@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { ActivitiesList } from './components/ActivitiesList';
+import { ActivityDetail } from './components/ActivityDetail';
 import { Layout } from './components/Layout';
 import { GuestRoute } from './components/GuestRoute';
 import { ProtectedRoute } from './components/ProtectedRoutes';
@@ -28,6 +29,7 @@ export function App() {
             <Route path="/" element={<Home />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/activities" element={<ActivitiesList />} />
+            <Route path="/activities/:id" element={<ActivityDetail />} />
             <Route path="/my-activities" element={<MyActivities />} />
             <Route path="/my-activities/calendar" element={<MyActivitiesCalendar />} />
             <Route path="/preferences" element={<UserPreferences />} />

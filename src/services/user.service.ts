@@ -1,6 +1,6 @@
 import { request } from './http';
 import { toQueryString, type ListParams, type PaginatedResponse } from '../models';
-import type { User, UserInput } from '../models';
+import type { User, UserInput, UserPreferences } from '../models';
 import type { ChatMessage } from './socket.service';
 
 export type FriendRequestStatus = 'none' | 'sent' | 'received' | 'friends';
@@ -53,6 +53,15 @@ export const userService = {
 
   getInbox: (signal?: AbortSignal) =>
     request<{ messages: ChatMessage[] }>(`${BASE}/inbox`, { signal }),
+
+  getMyPreferences: (signal?: AbortSignal) =>
+    request<{ preferences: UserPreferences }>(`${BASE}/me/preferences`, { signal }),
+
+  updateMyPreferences: (payload: UserPreferences) =>
+    request<{ preferences: UserPreferences }>(`${BASE}/me/preferences`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
 
   getOne: (id: string, signal?: AbortSignal) =>
     request<User>(`${BASE}/${id}`, { signal }),

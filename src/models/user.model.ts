@@ -1,6 +1,18 @@
 export const ROLES = ['USER', 'ADMIN', 'STORE_HOST'] as const;
 export type Role = (typeof ROLES)[number];
 
+export interface UserLocation {
+  type: 'Point';
+  coordinates: [number, number]; // [longitud, latitud]
+  addressName: string;
+}
+
+export interface UserPreferences {
+  favoriteCategories: string[];
+  location?: UserLocation | null;
+  radiusKm: number;
+}
+
 export interface User {
   _id: string;
   name: string;
@@ -10,6 +22,7 @@ export interface User {
   isBanned?: boolean;
   avatarUrl?: string;
   bio?: string;
+  preferences?: UserPreferences;
   createdAt?: string;
   updatedAt?: string;
   deletedAt?: string | null;

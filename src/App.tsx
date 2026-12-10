@@ -12,6 +12,7 @@ import { ActivityForm } from './components/ActivityForm';
 import { ReportForm } from './components/ReportForm';
 import { MyActivities } from './components/MyActivities';
 import { MyActivitiesCalendar } from './components/MyActivitiescalendar';
+import { UserPreferences } from './components/UserPreferences';
 
 export function App() {
   return (
@@ -29,6 +30,7 @@ export function App() {
             <Route path="/activities" element={<ActivitiesList />} />
             <Route path="/my-activities" element={<MyActivities />} />
             <Route path="/my-activities/calendar" element={<MyActivitiesCalendar />} />
+            <Route path="/preferences" element={<UserPreferences />} />
             <Route path="/reports/new" element={<ReportForm />} />
           </Route>
 

@@ -72,6 +72,7 @@ export function Navbar() {
                 </NavLink>
               )}
               <NavLink to="/chat" className="nav-link">Chat</NavLink>
+              <NavLink to="/preferences" className="nav-link">Preferencias</NavLink>
             </>
           )}
 
@@ -87,12 +88,12 @@ export function Navbar() {
           <ThemeToggle />
           {user && (
             <>
-              <div className="nav-user-pill" title={user.name}>
+              <NavLink to="/preferences" className="nav-user-pill" title="Configurar preferencias">
                 <span className="nav-user-avatar" aria-hidden="true">
                   {initials || 'U'}
                 </span>
                 <span className="nav-user">{user.name}</span>
-              </div>
+              </NavLink>
               <button type="button" className="nav-btn nav-btn--logout" onClick={onLogout}>
                 Salir
               </button>

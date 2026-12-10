@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ThemeToggle } from './ThemeToggle';
+import { NotificationBell } from './NotificationBell';
 import './Navbar.css';
 
 function BrandOrbitMark() {
@@ -88,6 +89,7 @@ export function Navbar() {
           <ThemeToggle />
           {user && (
             <>
+              <NotificationBell />
               <NavLink to="/preferences" className="nav-user-pill" title="Configurar preferencias">
                 <span className="nav-user-avatar" aria-hidden="true">
                   {initials || 'U'}

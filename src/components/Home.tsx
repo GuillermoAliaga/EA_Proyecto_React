@@ -184,14 +184,14 @@ export function Home() {
                 {user?.name ?? 'Mi Tienda'}
               </h1>
               <p className="kp-hero-desc">
-                Controla la ocupación de tus torneos y eventos, supervisa los mínimos de participación y gestiona tu calendario de actividades en tienda.
+                Controla la ocupación de tus torneos y actividades, supervisa los mínimos de participación y gestiona tu calendario de actividades en tienda.
               </p>
             </div>
 
             <div className="kp-hero-actions">
               {canPublishActivities && (
                 <Link to="/activities/new" className="button leisure">
-                  + Crear nuevo evento
+                  + Crear nueva actividad
                 </Link>
               )}
               <Link to="/activities" className="button secondary">
@@ -206,7 +206,7 @@ export function Home() {
           {/* KPIs de gestión de tienda */}
           <div className="kp-stat-grid">
             <div className="kp-stat-card">
-              <div className="kp-stat-label">Eventos activos</div>
+              <div className="kp-stat-label">Actividades activas</div>
               <div className="kp-stat-value kp-stat-value--leisure">
                 {loading ? '—' : storeStats.activeCount}
               </div>
@@ -232,9 +232,9 @@ export function Home() {
         <div className="kp-section">
           <div className="kp-section-head">
             <div>
-              <h2>Rendimiento y ocupación de eventos</h2>
+              <h2>Rendimiento y ocupación de actividades</h2>
               <small className="kp-section-sub">
-                Seguimiento de plazas cubiertas respecto al mínimo y máximo de cada evento.
+                Seguimiento de plazas cubiertas respecto al mínimo y máximo de cada actividad.
               </small>
             </div>
           </div>
@@ -244,11 +244,11 @@ export function Home() {
           {!loading && !error && myHostedActivities.length === 0 ? (
             <div className="kp-panel" style={{ display: 'grid', gap: '0.75rem' }}>
               <p className="muted" style={{ margin: 0 }}>
-                Todavía no has publicado ningún evento desde esta tienda.
+                Todavía no has publicado ninguna actividad como tienda.
               </p>
               <div>
                 <Link to="/activities/new" className="button leisure">
-                  Publicar mi primer evento
+                  Publicar mi primera actividad
                 </Link>
               </div>
             </div>
@@ -260,10 +260,10 @@ export function Home() {
                 gap: '1rem',
               }}
             >
-              {/* Gráfica 1: Barras de ocupación por evento */}
+              {/* Gráfica 1: Barras de ocupación por actividad */}
               <div className="kp-panel" style={{ display: 'grid', gap: '0.85rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong>Ocupación por evento</strong>
+                  <strong>Ocupación por actividades</strong>
                   <span className="muted" style={{ fontSize: '0.8rem' }}>Inscritos / Máx.</span>
                 </div>
 
@@ -357,7 +357,7 @@ export function Home() {
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
                           <span>{SUBCATEGORY_LABELS[subcat] ?? subcat}</span>
                           <span className="muted">
-                            {data.count} {data.count === 1 ? 'evento' : 'eventos'} · {data.enrolled} inscritos
+                            {data.count} {data.count === 1 ? 'actividad' : 'actividades'} · {data.enrolled} inscritos
                           </span>
                         </div>
                         <div
@@ -386,11 +386,11 @@ export function Home() {
           )}
         </div>
 
-        {/* Calendario reutilizado con los eventos de la tienda */}
+        {/* Calendario reutilizado con las actividades de la tienda */}
         <div className="kp-section">
           <div className="kp-section-head">
             <div>
-              <h2>Agenda de eventos de la tienda</h2>
+              <h2>Agenda de actividades de la tienda</h2>
               <small className="kp-section-sub">
                 Selecciona un día para consultar los horarios y el aforo de tus sesiones.
               </small>
@@ -402,17 +402,17 @@ export function Home() {
             externalActivities={myHostedActivities}
             externalLoading={loading}
             externalError={error}
-            emptyMessage="Aún no tienes eventos programados en tu calendario de tienda."
+            emptyMessage="Aún no tienes actividades programadas en tu calendario de tienda."
             emptyActionTo="/activities/new"
-            emptyActionLabel="+ Crear evento"
+            emptyActionLabel="+ Crear actividad"
           />
         </div>
 
-        {/* Listado de eventos publicados por la tienda */}
+        {/* Listado de actividades publicadas por la tienda */}
         <div className="kp-section">
           <div className="kp-section-head">
             <div>
-              <h2>Mis eventos publicados</h2>
+              <h2>Mis actividades publicadas</h2>
               <small className="kp-section-sub">
                 Listado de actividades organizadas por tu tienda y participantes inscritos.
               </small>
@@ -570,7 +570,7 @@ export function Home() {
       <div className="kp-section">
         <div className="kp-section-head">
           <div>
-            <h2>Mapa de quedadas y eventos</h2>
+            <h2>Mapa de quedadas y actividades</h2>
             <small className="kp-section-sub">
               Pulsa sobre cualquier marcador para ver los detalles, plazas e inscribirte.
             </small>

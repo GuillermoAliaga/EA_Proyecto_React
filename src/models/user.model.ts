@@ -1,5 +1,6 @@
 export const ROLES = ['USER', 'ADMIN', 'STORE_HOST'] as const;
 export type Role = (typeof ROLES)[number];
+export type StoreHostStatus = 'none' | 'pending' | 'approved' | 'rejected';
 
 export interface UserLocation {
   type: 'Point';
@@ -22,6 +23,8 @@ export interface User {
   isBanned?: boolean;
   avatarUrl?: string;
   bio?: string;
+  storeHostStatus?: StoreHostStatus;
+  storeRequestNote?: string | null;
   preferences?: UserPreferences;
   createdAt?: string;
   updatedAt?: string;

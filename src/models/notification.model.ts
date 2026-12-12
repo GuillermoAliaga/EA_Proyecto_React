@@ -5,7 +5,10 @@ export type NotificationType =
   | 'FRIEND_JOINED_ACTIVITY'
   | 'ACTIVITY_RECOMMENDED'
   | 'FRIEND_REQUEST'
-  | 'ACTIVITY_NEW_PARTICIPANT';
+  | 'ACTIVITY_NEW_PARTICIPANT'
+  | 'STORE_HOST_REQUEST'
+  | 'STORE_HOST_APPROVED'
+  | 'STORE_HOST_REJECTED';
 
 export interface NotificationRelatedActivity {
   _id: string;

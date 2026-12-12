@@ -32,7 +32,9 @@ export function Login() {
 
   // ProtectedRoute guarda aquí la ruta que intentabas abrir
   const from = safeRedirect((location.state as { from?: string } | null)?.from);
-  const justRegistered = Boolean((location.state as { registered?: boolean } | null)?.registered);
+  const navState = location.state as { registered?: boolean; storePending?: boolean } | null;
+  const justRegistered = Boolean(navState?.registered);
+  const storePending = Boolean(navState?.storePending);
 
   const { values, isValid, handleChange, handleBlur, touchAll, error } =
     useForm<Values>(INITIAL, validate);
@@ -80,7 +82,9 @@ export function Login() {
 
       {justRegistered && (
         <p role="status" className="kp-status-banner">
-          Cuenta creada. Ya puedes iniciar sesión.
+          {storePending
+            ? 'Solicitud de tienda enviada. Ya puedes iniciar sesión como usuario mientras un administrador la aprueba desde el Backoffice.'
+            : 'Cuenta creada. Ya puedes iniciar sesión.'}
         </p>
       )}
 
@@ -121,6 +125,8 @@ export function Login() {
 
       <p className="kp-auth-footer">
         ¿No tienes cuenta? <Link to="/register">Regístrate</Link>
+        {' · '}
+        ¿Eres una tienda? <Link to="/register?type=store">Solicitar registro como tienda</Link>
       </p>
     </section>
   );

@@ -41,6 +41,21 @@ const TYPE_META: Record<NotificationType, { icon: string; badgeClass: string; la
     badgeClass: 'kp-notif-icon--mint',
     label: 'Nuevo participante',
   },
+  STORE_HOST_REQUEST: {
+    icon: '🏪',
+    badgeClass: 'kp-notif-icon--warning',
+    label: 'Solicitud de tienda',
+  },
+  STORE_HOST_APPROVED: {
+    icon: '✅',
+    badgeClass: 'kp-notif-icon--mint',
+    label: 'Tienda aprobada',
+  },
+  STORE_HOST_REJECTED: {
+    icon: '❌',
+    badgeClass: 'kp-notif-icon--danger',
+    label: 'Solicitud rechazada',
+  },
 };
 
 function formatRelativeTime(isoDate: string): string {
@@ -174,6 +189,8 @@ export function NotificationBell() {
       navigate(`/activities/${activityId}`);
     } else if (item.type === 'FRIEND_REQUEST') {
       navigate('/chat');
+    } else if (item.type === 'STORE_HOST_APPROVED' || item.type === 'STORE_HOST_REJECTED') {
+      navigate('/');
     }
   };
 

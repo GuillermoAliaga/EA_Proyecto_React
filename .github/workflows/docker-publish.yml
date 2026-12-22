@@ -1,15 +1,118 @@
-name: Build and Push React Web to GHCR
+name: CI/CD — React Web Tests, E2E & Docker Publish
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ['main']
+  pull_request:
+    branches: ['main']
 
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  unit-and-build:
+    name: Lint, Unit Tests & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  e2e-tests:
+    name: Playwright End-to-End Tests
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure local E2E API endpoint
+        run: |
+          cat <<'EOF' > src/config/environment.ts
+          export const environment = {
+            apiUrl: 'http://localhost:1337',
+            socketUrl: 'http://localhost:1337',
+          };
+          EOF
+
+      - name: Start Backend container against MongoDB
+        run: |
+          docker run -d --name e2e-backend --network host \
+            -e NODE_ENV=test \
+            -e MONGO_URL=mongodb://127.0.0.1:27017/ea_proyecto_e2e \
+            -e CORS_ORIGIN=http://localhost:5173 \
+            -e SERVER_PORT=1337 \
+            -e JWT_SECRET=ci-test-jwt-secret \
+            -e JWT_REFRESH_SECRET=ci-test-jwt-refresh-secret \
+            ghcr.io/erikm4/ea_proyecto_backend:latest
+
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:1337/ping > /dev/null; then
+              echo "Backend ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs e2e-backend
+          exit 1
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: react-playwright-report
+          path: playwright-report/
+          retention-days: 7
+
   build-and-push:
+    name: Build and Push Docker Image
+    needs: [unit-and-build, e2e-tests]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read

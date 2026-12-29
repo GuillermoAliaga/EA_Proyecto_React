@@ -14,8 +14,10 @@ import { ReportForm } from './components/ReportForm';
 import { MyActivities } from './components/MyActivities';
 import { MyActivitiesCalendar } from './components/MyActivitiescalendar';
 import { UserPreferences } from './components/UserPreferences';
+import { useMatomoPageView } from './hooks/useMatomoPageViews';
 
 export function App() {
+  useMatomoPageView();
   return (
     <ThemeProvider>
       <Routes>

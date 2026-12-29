@@ -10,6 +10,7 @@ import { useForm } from '../hooks/useForm';
 import { Field } from '../components/Field';
 import { errorMessage, isAbort } from '../utils/api-error';
 import { toIso, toLocalInput } from '../utils/dates';
+import { trackEvent } from '../services/matomo.service';
 
 interface PhotonFeature {
   geometry: { coordinates: [number, number] }; // [lon, lat]
@@ -398,8 +399,13 @@ export function ActivityForm() {
             },
       };
 
-      if (id) await activityService.update(id, payload);
-      else await activityService.create(payload);
+      if (id) {await activityService.update(id, payload);
+        trackEvent('Activities', 'Update', payload.category);
+      }
+      else {
+        await activityService.create(payload);
+        trackEvent('Activities', 'Create', payload.category);
+      }
       navigate('/activities');
     } catch (err) {
       setSubmitError(errorMessage(err));

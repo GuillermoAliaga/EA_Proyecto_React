@@ -3,6 +3,8 @@
 export const environment = {
   apiUrl: 'http://localhost:1337',
   socketUrl: 'http://localhost:1337',
+  matomoUrl: (import.meta.env.VITE_MATOMO_URL as string | undefined)?.replace(/\/$/, '') ?? '',
+  matomoSiteId: (import.meta.env.VITE_MATOMO_SITE_ID as string | undefined) ?? '',
 };
 
 /*export const environment = {

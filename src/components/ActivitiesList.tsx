@@ -11,6 +11,7 @@ import { Pagination } from './Pagination';
 import { ConfirmModal } from './ConfirmModal';
 import { ACTIVITY_STATUSES, CATEGORIES, type Activity } from '../models';
 import { errorMessage, isAbort } from '../utils/api-error';
+import { trackSiteSearch } from '../services/matomo.service';
 
 const PAGE_SIZE = 10;
 
@@ -92,7 +93,20 @@ export function ActivitiesList() {
   }, [activities, onlyMine, user]);
 
    const displayedTotal = onlyMine ? visibleActivities.length : totalDocs;
+useEffect(() => {
+  const term = search.trim();
+  if (loading || error || term.length < 2) return;
 
+  const timer = setTimeout(() => {
+    trackSiteSearch(
+      term,
+      category ? category.toUpperCase() : undefined,
+      displayedTotal,
+    );
+  }, 600);
+
+  return () => clearTimeout(timer);
+}, [search, category, displayedTotal, loading, error]);
   const handleEnroll = async (id: string) => {
     setEnrollingId(id);
     try {
